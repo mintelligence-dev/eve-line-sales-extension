@@ -18,9 +18,8 @@
     "leads": "node scripts/list-demo-requests.mjs"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.110",
-    "@mintelligence/eve-line-sales": "0.1.0",
     "@mintelligence/chat-adapter-line": "^0.3.0",
+    "@mintelligence/eve-line-sales": "0.1.0",
     "@vercel/connect": "2.9.6",
     "ai": "^7.0.185",
     "chat": "^4.45.0",
