@@ -3,7 +3,7 @@
  * worked out once.
  */
 
-import { type SalesforceConfig, salesforceConfig } from "@eve-line-sales-extension/core";
+import { type SalesforceConfig, salesforceConfig } from "@mintelligence/eve-line-sales-core";
 import extension from "../extension";
 
 export const settings = () => extension.config;

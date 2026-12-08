@@ -1,4 +1,4 @@
-import sales from "@eve-line-sales-extension/eve";
+import sales from "@mintelligence/eve-line-sales";
 
 import { lineSalesConfig } from "../../line-sales.config";
 

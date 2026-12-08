@@ -7,8 +7,8 @@ Answer customers on a LINE Official Account, book product demos into Salesforce 
 [![eve](https://img.shields.io/badge/eve-1.5-black)](https://eve.dev)
 [![LINE](https://img.shields.io/badge/LINE-Messaging%20API-06C755?logo=line&logoColor=white)](https://developers.line.biz/en/docs/messaging-api/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![eve on npm](https://img.shields.io/npm/v/@eve-line-sales-extension/eve?label=eve)](https://www.npmjs.com/package/@eve-line-sales-extension/eve)
-[![core on npm](https://img.shields.io/npm/v/@eve-line-sales-extension/core?label=core)](https://www.npmjs.com/package/@eve-line-sales-extension/core)
+[![eve on npm](https://img.shields.io/npm/v/@mintelligence/eve-line-sales?label=eve)](https://www.npmjs.com/package/@mintelligence/eve-line-sales)
+[![core on npm](https://img.shields.io/npm/v/@mintelligence/eve-line-sales-core?label=core)](https://www.npmjs.com/package/@mintelligence/eve-line-sales-core)
 
 **English** · [ภาษาไทย](README.th.md)
 
@@ -16,12 +16,14 @@ Deploy your own copy of the example bot. The button asks for your LINE channel a
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmintelligence-dev%2Feve-line-sales-extension&root-directory=examples%2Fmintel-line-agent&project-name=mintel-line-agent&repository-name=mintel-line-agent&env=LINE_CHANNEL_ACCESS_TOKEN%2CLINE_CHANNEL_SECRET%2CANTHROPIC_API_KEY&envDescription=LINE_CHANNEL_ACCESS_TOKEN%20and%20LINE_CHANNEL_SECRET%3A%20LINE%20Developers%20Console%20%3E%20your%20Messaging%20API%20channel.%20ANTHROPIC_API_KEY%3A%20Claude%20Console%20%3E%20API%20keys.%20Redis%20%28Upstash%29%20is%20added%20on%20this%20page%3B%20Salesforce%20and%20the%20sales%20team%27s%20LINE%20group%20are%20optional%20%28see%20README%29.&envLink=https%3A%2F%2Fgithub.com%2Fmintelligence-dev%2Feve-line-sales-extension%23environment-variables&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22allowConnectExistingProduct%22%3Atrue%7D%5D)
 
+> The packages were renamed: `@eve-line-sales-extension/eve` is now `@mintelligence/eve-line-sales`, and `@eve-line-sales-extension/core` is now `@mintelligence/eve-line-sales-core`. See the [changelog](CHANGELOG.md).
+
 ## What is in this repository
 
 | | What it is | How to use it |
 |---|---|---|
-| [`packages/eve`](packages/eve) | The eve extension: a LINE channel, the three demo tools, the demo-booking instructions, the demo and sales-group cards, and optional `!` showcase commands | `npm install @eve-line-sales-extension/eve`, then mount it ([Quick start](#quick-start-add-it-to-your-agent)) |
-| [`packages/core`](packages/core) | The rules on their own, with no LINE or eve dependency: Bangkok booking dates, demo request checks, and a Salesforce client for demo Leads | `npm install @eve-line-sales-extension/core` |
+| [`packages/eve`](packages/eve) | The eve extension: a LINE channel, the three demo tools, the demo-booking instructions, the demo and sales-group cards, and optional `!` showcase commands | `npm install @mintelligence/eve-line-sales`, then mount it ([Quick start](#quick-start-add-it-to-your-agent)) |
+| [`packages/core`](packages/core) | The rules on their own, with no LINE or eve dependency: Bangkok booking dates, demo request checks, and a Salesforce client for demo Leads | `npm install @mintelligence/eve-line-sales-core` |
 | [`examples/mintel-line-agent`](examples/mintel-line-agent) | M Intelligence's own bot built on the extension: company knowledge, ready-made cards and quick replies | [Deploy your own copy](#deploy-the-example-bot) |
 | [`salesforce/`](salesforce) | Org metadata: the External Client App, the Demo fields on Lead, and permission sets | [Set up Salesforce](#set-up-salesforce) |
 
@@ -63,14 +65,14 @@ sales LINE group ◀── new request card ── take it · book a date ──
 Already have an eve agent? Install the extension:
 
 ```bash
-npm install @eve-line-sales-extension/eve
+npm install @mintelligence/eve-line-sales
 ```
 
 Then mount it with one file:
 
 ```ts
 // agent/extensions/sales.ts
-import sales from "@eve-line-sales-extension/eve";
+import sales from "@mintelligence/eve-line-sales";
 
 export default sales({
   company: { name: "Acme", contactEmail: "sales@acme.example", website: "https://acme.example" },
@@ -209,11 +211,11 @@ Every level of testing is described in [TESTING.md](TESTING.md).
 
 ```
 packages/
-  core/                     @eve-line-sales-extension/core · no LINE or eve dependency · unit tested
+  core/                     @mintelligence/eve-line-sales-core · no LINE or eve dependency · unit tested
     src/dates.ts            Bangkok dates and the bookable window
     src/demo-details.ts     what a demo request holds, and its checks
     src/salesforce.ts       sign-in, Lead creation, and Demo field updates over the REST API
-  eve/                      @eve-line-sales-extension/eve · the extension an agent mounts
+  eve/                      @mintelligence/eve-line-sales · the extension an agent mounts
     extension/extension.ts  config: company, demo topics, Salesforce, sales group, Redis, cards
     extension/channels/line.ts   the LINE channel: welcome card, buttons, group joins, cards on replies
     extension/tools/        offer_demo_form · show_demo_summary · record_demo_request

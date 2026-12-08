@@ -52,7 +52,7 @@ import {
   thaiDate,
   today,
   updateDemoFields,
-} from "@eve-line-sales-extension/core";
+} from "@mintelligence/eve-line-sales-core";
 import type { ActionEvent, Author } from "chat";
 import { line, state } from "./line";
 import { salesforce, salesGroupId, settings } from "./settings";
