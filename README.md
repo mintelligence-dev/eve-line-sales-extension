@@ -12,9 +12,9 @@ Answer customers on a LINE Official Account, book product demos into Salesforce 
 
 **English** · [ภาษาไทย](README.th.md)
 
-Deploy your own copy of the example bot. The button asks for your LINE channel and an Anthropic key, and sets up Redis ([step by step](#deploy-the-example-bot)):
+Deploy your own copy of the example bot. The button asks for your LINE channel and an AI Gateway key, and sets up Redis ([step by step](#deploy-the-example-bot)):
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmintelligence-dev%2Feve-line-sales-extension&root-directory=examples%2Fmintel-line-agent&project-name=mintel-line-agent&repository-name=mintel-line-agent&env=LINE_CHANNEL_ACCESS_TOKEN%2CLINE_CHANNEL_SECRET%2CANTHROPIC_API_KEY&envDescription=LINE_CHANNEL_ACCESS_TOKEN%20and%20LINE_CHANNEL_SECRET%3A%20LINE%20Developers%20Console%20%3E%20your%20Messaging%20API%20channel.%20ANTHROPIC_API_KEY%3A%20Claude%20Console%20%3E%20API%20keys.%20Redis%20%28Upstash%29%20is%20added%20on%20this%20page%3B%20Salesforce%20and%20the%20sales%20team%27s%20LINE%20group%20are%20optional%20%28see%20README%29.&envLink=https%3A%2F%2Fgithub.com%2Fmintelligence-dev%2Feve-line-sales-extension%23environment-variables&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22allowConnectExistingProduct%22%3Atrue%7D%5D)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmintelligence-dev%2Feve-line-sales-extension&root-directory=examples%2Fmintel-line-agent&project-name=mintel-line-agent&repository-name=mintel-line-agent&env=LINE_CHANNEL_ACCESS_TOKEN%2CLINE_CHANNEL_SECRET%2CAI_GATEWAY_API_KEY&envDescription=LINE_CHANNEL_ACCESS_TOKEN%20and%20LINE_CHANNEL_SECRET%3A%20LINE%20Developers%20Console%20%3E%20your%20Messaging%20API%20channel.%20AI_GATEWAY_API_KEY%3A%20Vercel%20%3E%20AI%20Gateway%20%3E%20API%20Keys%2C%20with%20a%20budget.%20Redis%20%28Upstash%29%20is%20added%20on%20this%20page%3B%20Salesforce%20and%20the%20sales%20team%27s%20LINE%20group%20are%20optional%20%28see%20README%29.&envLink=https%3A%2F%2Fgithub.com%2Fmintelligence-dev%2Feve-line-sales-extension%23environment-variables&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22allowConnectExistingProduct%22%3Atrue%7D%5D)
 
 > The packages were renamed: `@eve-line-sales-extension/eve` is now `@mintelligence/eve-line-sales`, and `@eve-line-sales-extension/core` is now `@mintelligence/eve-line-sales-core`. See the [changelog](CHANGELOG.md).
 
@@ -119,7 +119,7 @@ Needs eve 1.4 or later and Node.js 24.
 |---|---|---|
 | `LINE_CHANNEL_ACCESS_TOKEN` | Token for sending LINE messages | LINE Developers Console → channel → Messaging API → **Channel access token (long-lived)** → Issue |
 | `LINE_CHANNEL_SECRET` | Verifies webhook signatures | LINE Developers Console → channel → Basic settings → **Channel secret** |
-| `ANTHROPIC_API_KEY` | Key for the model the bot answers with (`examples/mintel-line-agent/agent/agent.ts` calls Anthropic directly) | [Claude Console](https://console.anthropic.com/settings/keys) → API keys → Create key |
+| `AI_GATEWAY_API_KEY` | Key for the model the bot answers with, through Vercel AI Gateway (`examples/mintel-line-agent/agent/agent.ts`). Give it a budget | Vercel → **AI Gateway** → API Keys → Create key, then AI Gateway → Budgets |
 
 Since September 2024 a Messaging API channel can no longer be created directly in LINE Developers Console: create a LINE Official Account in [LINE Official Account Manager](https://manager.line.biz/) and enable the Messaging API from there.
 
@@ -163,13 +163,13 @@ Once it is set, the bot leaves any other group it is invited to, since it only t
 
 ### Environment variables
 
-Every variable is described in [`.env.example`](examples/mintel-line-agent/.env.example). **Never commit `.env.local` or real values.** Required: `LINE_CHANNEL_ACCESS_TOKEN`, `LINE_CHANNEL_SECRET`, `ANTHROPIC_API_KEY`, and on Vercel `REDIS_URL` (without it state lives in memory, is lost on every cold start, and answers turn into pushes). For Salesforce: all three of `SALESFORCE_LOGIN_URL`, `SALESFORCE_CLIENT_ID`, `SALESFORCE_CLIENT_SECRET` (otherwise requests go to a file), plus optional `SALESFORCE_LEAD_SOURCE` (default `LINE`). For the sales group: `LINE_SALES_GROUP_ID` (otherwise requests are saved but no group is told). Optional: `LINE_BOT_USER_ID` (normally looked up from LINE) and `DEMO_REQUESTS_FILE` (where requests go without Salesforce). Changes in Vercel take effect after a **Redeploy**.
+Every variable is described in [`.env.example`](examples/mintel-line-agent/.env.example). **Never commit `.env.local` or real values.** Required: `LINE_CHANNEL_ACCESS_TOKEN`, `LINE_CHANNEL_SECRET`, `AI_GATEWAY_API_KEY`, and on Vercel `REDIS_URL` (without it state lives in memory, is lost on every cold start, and answers turn into pushes). For Salesforce: all three of `SALESFORCE_LOGIN_URL`, `SALESFORCE_CLIENT_ID`, `SALESFORCE_CLIENT_SECRET` (otherwise requests go to a file), plus optional `SALESFORCE_LEAD_SOURCE` (default `LINE`). For the sales group: `LINE_SALES_GROUP_ID` (otherwise requests are saved but no group is told). Optional: `AI_MODEL` (any `provider/model` id on AI Gateway, default `anthropic/claude-sonnet-5`), `LINE_BOT_USER_ID` (normally looked up from LINE) and `DEMO_REQUESTS_FILE` (where requests go without Salesforce). Changes in Vercel take effect after a **Redeploy**.
 
 ### Costs
 
 **LINE:** replies are free; pushes count against the LINE Official Account plan's monthly quota. This bot pushes in four cases: the first answer in a new chat (the welcome card used the reply), the new-request card to the group, the customer's answer to the group, and the booked date to the customer. **A push to a group counts once per member:** with ten people in the group, one booking the customer confirms uses about 21 messages. LINE Official Account Manager shows how much is left.
 
-**Model:** Anthropic charges per token; **not yet measured from live use**. `!` commands, ready-made card buttons and the demo form steps never call the model.
+**Model:** billed per token through [AI Gateway](https://vercel.com/docs/ai-gateway/pricing) at the provider's list price; **not yet measured from live use**. Set a budget on the key as the hard spending cap. `!` commands, ready-made card buttons and the demo form steps never call the model.
 
 **Other services:** the Vercel Hobby plan is fine for trying it out, but commercial use requires Pro. Upstash Redis has a free tier for testing; check each provider for current prices and limits.
 
@@ -223,7 +223,7 @@ packages/
     extension/lib/          adapter + state, demo and sales-group cards, the ! commands
 examples/mintel-line-agent/ M Intelligence's bot, what the Deploy button installs
   line-sales.config.ts      company details, ready-made cards, quick replies, values from env
-  agent/agent.ts            the model (Anthropic) and defaultTools: false
+  agent/agent.ts            the model (AI_MODEL via AI Gateway) and defaultTools: false
   agent/extensions/sales.ts mounts the extension with the config above
   agent/instructions/       identity, rules, company, services and use cases
   scripts/                  probe-webhook.mjs, list-demo-requests.mjs
@@ -231,7 +231,7 @@ examples/mintel-line-agent/ M Intelligence's bot, what the Deploy button install
 salesforce/                 org metadata: External Client App, Lead fields, permission sets
 ```
 
-Built with [eve](https://eve.dev) · Vercel AI SDK 7 with Anthropic · Vercel [Chat SDK](https://chat-sdk.dev) 4 with `@mintelligence/chat-adapter-line` · LINE Messaging API · Upstash Redis (`@chat-adapter/state-redis`) · Salesforce REST API · Zod 4 · TypeScript 7.
+Built with [eve](https://eve.dev) · Vercel AI SDK 7 and AI Gateway · Vercel [Chat SDK](https://chat-sdk.dev) 4 with `@mintelligence/chat-adapter-line` · LINE Messaging API · Upstash Redis (`@chat-adapter/state-redis`) · Salesforce REST API · Zod 4 · TypeScript 7.
 
 ## Limits
 

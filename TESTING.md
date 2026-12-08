@@ -74,7 +74,7 @@ This skips LINE entirely and is the right way to iterate on the prompt.
 
 ```bash
 cp examples/mintel-line-agent/.env.example examples/mintel-line-agent/.env.local
-# then set ANTHROPIC_API_KEY (a Claude Console key) in that file
+# then set AI_GATEWAY_API_KEY (Vercel → AI Gateway → API Keys) in that file
 npm run dev
 ```
 
@@ -154,7 +154,7 @@ npm run deploy -w mintel-line-agent
 ```
 
 Then add `LINE_CHANNEL_ACCESS_TOKEN`, `LINE_CHANNEL_SECRET`,
-`ANTHROPIC_API_KEY`, and `REDIS_URL` to the Vercel project's environment variables and set the webhook URL to
+`AI_GATEWAY_API_KEY`, and `REDIS_URL` to the Vercel project's environment variables and set the webhook URL to
 `https://<deployment>/eve/v1/line`.
 
 **Before this works**, swap the `file:` dependency in `package.json` — see

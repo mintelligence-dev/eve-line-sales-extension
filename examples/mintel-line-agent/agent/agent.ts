@@ -1,4 +1,3 @@
-import { anthropic } from "@ai-sdk/anthropic";
 import { defineAgent } from "eve";
 
 export default defineAgent({
@@ -8,7 +7,9 @@ export default defineAgent({
   // tools (bash, file tools, web_fetch, web_search, agent) so a customer
   // cannot steer the model into running commands or browsing the web.
   defaultTools: false,
-  // Calls Anthropic directly with ANTHROPIC_API_KEY (a Claude Console key)
-  // instead of routing through Vercel AI Gateway.
-  model: anthropic("claude-sonnet-5"),
+  // Goes through Vercel AI Gateway, like the other eve extension examples:
+  // AI_GATEWAY_API_KEY (or the deployment's OIDC token on Vercel). AI_MODEL
+  // takes any "provider/model" id in the AI Gateway catalog; it is read when
+  // eve builds the agent, so redeploy after changing it.
+  model: process.env.AI_MODEL?.trim() || "anthropic/claude-sonnet-5",
 });

@@ -12,9 +12,9 @@
 
 [English](README.md) · **ภาษาไทย**
 
-ติดตั้งบอทตัวอย่างเป็นของคุณเอง ปุ่มจะถาม LINE channel และ key ของ Anthropic แล้วสร้าง Redis ให้ ([ทีละขั้น](#ติดตั้งบอทตัวอย่าง)):
+ติดตั้งบอทตัวอย่างเป็นของคุณเอง ปุ่มจะถาม LINE channel และ key ของ AI Gateway แล้วสร้าง Redis ให้ ([ทีละขั้น](#ติดตั้งบอทตัวอย่าง)):
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmintelligence-dev%2Feve-line-sales-extension&root-directory=examples%2Fmintel-line-agent&project-name=mintel-line-agent&repository-name=mintel-line-agent&env=LINE_CHANNEL_ACCESS_TOKEN%2CLINE_CHANNEL_SECRET%2CANTHROPIC_API_KEY&envDescription=LINE_CHANNEL_ACCESS_TOKEN%20and%20LINE_CHANNEL_SECRET%3A%20LINE%20Developers%20Console%20%3E%20your%20Messaging%20API%20channel.%20ANTHROPIC_API_KEY%3A%20Claude%20Console%20%3E%20API%20keys.%20Redis%20%28Upstash%29%20is%20added%20on%20this%20page%3B%20Salesforce%20and%20the%20sales%20team%27s%20LINE%20group%20are%20optional%20%28see%20README%29.&envLink=https%3A%2F%2Fgithub.com%2Fmintelligence-dev%2Feve-line-sales-extension%23environment-variables&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22allowConnectExistingProduct%22%3Atrue%7D%5D)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmintelligence-dev%2Feve-line-sales-extension&root-directory=examples%2Fmintel-line-agent&project-name=mintel-line-agent&repository-name=mintel-line-agent&env=LINE_CHANNEL_ACCESS_TOKEN%2CLINE_CHANNEL_SECRET%2CAI_GATEWAY_API_KEY&envDescription=LINE_CHANNEL_ACCESS_TOKEN%20and%20LINE_CHANNEL_SECRET%3A%20LINE%20Developers%20Console%20%3E%20your%20Messaging%20API%20channel.%20AI_GATEWAY_API_KEY%3A%20Vercel%20%3E%20AI%20Gateway%20%3E%20API%20Keys%2C%20with%20a%20budget.%20Redis%20%28Upstash%29%20is%20added%20on%20this%20page%3B%20Salesforce%20and%20the%20sales%20team%27s%20LINE%20group%20are%20optional%20%28see%20README%29.&envLink=https%3A%2F%2Fgithub.com%2Fmintelligence-dev%2Feve-line-sales-extension%23environment-variables&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22allowConnectExistingProduct%22%3Atrue%7D%5D)
 
 > เปลี่ยนชื่อแพ็กเกจแล้ว: `@eve-line-sales-extension/eve` เป็น `@mintelligence/eve-line-sales` และ `@eve-line-sales-extension/core` เป็น `@mintelligence/eve-line-sales-core` ดู[บันทึกการเปลี่ยนแปลง](CHANGELOG.md)
 
@@ -119,7 +119,7 @@ agent จะได้ช่องทาง `sales__line` (webhook ที่ `/ev
 |---|---|---|
 | `LINE_CHANNEL_ACCESS_TOKEN` | token ส่งข้อความของ LINE channel | LINE Developers Console → channel → แท็บ Messaging API → **Channel access token (long-lived)** → Issue |
 | `LINE_CHANNEL_SECRET` | ใช้ตรวจลายเซ็น webhook | LINE Developers Console → channel → แท็บ Basic settings → **Channel secret** |
-| `ANTHROPIC_API_KEY` | key ของ model ที่บอทใช้ตอบ (`examples/mintel-line-agent/agent/agent.ts` เรียก Anthropic ตรง) | [Claude Console](https://console.anthropic.com/settings/keys) → API keys → Create key |
+| `AI_GATEWAY_API_KEY` | key ของ model ที่บอทใช้ตอบ ผ่าน Vercel AI Gateway (`examples/mintel-line-agent/agent/agent.ts`) ควรตั้งงบไว้ | Vercel → **AI Gateway** → API Keys → Create key แล้วตั้งที่ AI Gateway → Budgets |
 
 ตั้งแต่ ก.ย. 2567 สร้าง Messaging API channel ใน LINE Developers Console ตรงๆ ไม่ได้แล้ว ต้องสร้าง LINE Official Account ใน [LINE Official Account Manager](https://manager.line.biz/) ก่อน แล้วเปิด Messaging API จากในนั้น
 
@@ -169,7 +169,8 @@ agent จะได้ช่องทาง `sales__line` (webhook ที่ `/ev
 |---|---|---|
 | `LINE_CHANNEL_ACCESS_TOKEN` | ✓ | ส่งข้อความ LINE |
 | `LINE_CHANNEL_SECRET` | ✓ | ตรวจลายเซ็น webhook |
-| `ANTHROPIC_API_KEY` | ✓ | model ที่บอทใช้ตอบ |
+| `AI_GATEWAY_API_KEY` | ✓ | model ที่บอทใช้ตอบ ผ่าน AI Gateway (บน Vercel ใช้ OIDC แทนได้ แต่ไม่มีงบจำกัดของตัวเอง) |
+| `AI_MODEL` | | id แบบ `provider/model` ที่มีใน AI Gateway (ค่าเริ่มต้น `anthropic/claude-sonnet-5`) |
 | `REDIS_URL` | ✓ บน Vercel | reply token, สถานะแชต และการนัด ถ้าไม่มี ระบบใช้หน่วยความจำชั่วคราว ข้อมูลหายทุกครั้งที่ function เริ่มใหม่ และคำตอบกลายเป็น push |
 | `SALESFORCE_LOGIN_URL`, `SALESFORCE_CLIENT_ID`, `SALESFORCE_CLIENT_SECRET` | สำหรับ Salesforce | ต้องครบ 3 ตัว ถ้าไม่ครบ คำขอนัดเก็บเป็นไฟล์แทน |
 | `SALESFORCE_LEAD_SOURCE` | | ค่า Lead Source ของ Lead (ค่าเริ่มต้น `LINE`) |
@@ -183,7 +184,7 @@ agent จะได้ช่องทาง `sales__line` (webhook ที่ `/ev
 
 **LINE:** ตอบด้วย reply ไม่เสียโควตา ส่วน push นับโควตารายเดือนของแพ็กเกจ LINE OA บอทนี้ push ใน 4 กรณี: คำตอบแรกของแชตใหม่ (การ์ดต้อนรับใช้ reply ไปแล้ว), การ์ดคำขอใหม่เข้ากลุ่ม, คำตอบของลูกค้าเข้ากลุ่ม และวันนัดถึงลูกค้า **push เข้ากลุ่มนับตามจำนวนสมาชิก** กลุ่ม 10 คน นัด 1 ครั้งที่ลูกค้ายืนยันใช้ประมาณ 21 ข้อความ ดูโควตาที่เหลือได้ใน LINE Official Account Manager
 
-**AI model:** คิดตามจำนวน token ของ Anthropic **ยังไม่ได้วัดจากการใช้งานจริง** คำสั่ง ! ปุ่มการ์ดสำเร็จรูป และการ์ดนัดทีละขั้นไม่เรียก model
+**AI model:** คิดตามจำนวน token ผ่าน [AI Gateway](https://vercel.com/docs/ai-gateway/pricing) ตามราคาของ provider **ยังไม่ได้วัดจากการใช้งานจริง** ตั้ง budget ของ key ไว้เป็นเพดานค่าใช้จ่าย คำสั่ง ! ปุ่มการ์ดสำเร็จรูป และการ์ดนัดทีละขั้นไม่เรียก model
 
 **บริการอื่น:** Vercel แพ็กเกจ Hobby ใช้ทดลองได้ แต่ใช้เชิงพาณิชย์ต้องเป็น Pro ขึ้นไป · Upstash Redis มีแพ็กเกจฟรีสำหรับทดลอง ดูราคาและขีดจำกัดล่าสุดที่เว็บผู้ให้บริการ
 
@@ -237,7 +238,7 @@ packages/
     extension/lib/          adapter + state, การ์ดนัดเดโมและกลุ่มทีมขาย, คำสั่ง !
 examples/mintel-line-agent/ บอทของ M Intelligence = ปลายทางของปุ่ม Deploy
   line-sales.config.ts      ข้อมูลบริษัท การ์ดสำเร็จรูป ปุ่มลัด และค่าจาก env
-  agent/agent.ts            โมเดล (Anthropic) และ defaultTools: false
+  agent/agent.ts            โมเดล (AI_MODEL ผ่าน AI Gateway) และ defaultTools: false
   agent/extensions/sales.ts mount extension ด้วย config ข้างบน
   agent/instructions/       ตัวตน กติกา ข้อมูลบริษัท บริการ และ use case
   scripts/                  probe-webhook.mjs, list-demo-requests.mjs
