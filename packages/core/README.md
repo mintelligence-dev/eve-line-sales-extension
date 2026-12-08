@@ -1,8 +1,8 @@
-# @eve-line-sales-extension/core
+# @mintelligence/eve-line-sales-core
 
-[![npm](https://img.shields.io/npm/v/@eve-line-sales-extension/core)](https://www.npmjs.com/package/@eve-line-sales-extension/core)
+[![npm](https://img.shields.io/npm/v/@mintelligence/eve-line-sales-core)](https://www.npmjs.com/package/@mintelligence/eve-line-sales-core)
 
-The demo-booking rules on their own, with no LINE or eve dependency. [`@eve-line-sales-extension/eve`](https://www.npmjs.com/package/@eve-line-sales-extension/eve) uses them.
+The demo-booking rules on their own, with no LINE or eve dependency. [`@mintelligence/eve-line-sales`](https://www.npmjs.com/package/@mintelligence/eve-line-sales) uses them.
 
 - **Dates:** booking runs on Bangkok time.
   - `bangkokNow`, `today` and `addDays`
@@ -17,11 +17,11 @@ The demo-booking rules on their own, with no LINE or eve dependency. [`@eve-line
   - A repeated `Demo_Reference__c` counts as already saved, so a retried request never creates a second Lead.
 
 ```bash
-npm install @eve-line-sales-extension/core
+npm install @mintelligence/eve-line-sales-core
 ```
 
 ```ts
-import { createLead, salesforceConfig } from "@eve-line-sales-extension/core";
+import { createLead, salesforceConfig } from "@mintelligence/eve-line-sales-core";
 
 const org = salesforceConfig({
   loginUrl: process.env.SALESFORCE_LOGIN_URL,

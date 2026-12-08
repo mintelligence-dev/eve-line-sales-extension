@@ -2,7 +2,7 @@
   "name": "eve-line-sales-extension",
   "version": "0.1.0",
   "private": true,
-  "description": "Workspace for @eve-line-sales-extension/core, @eve-line-sales-extension/eve and the M Intelligence LINE agent example.",
+  "description": "Workspace for @mintelligence/eve-line-sales-core, @mintelligence/eve-line-sales and the M Intelligence LINE agent example.",
   "license": "MIT",
   "workspaces": [
     "packages/core",
@@ -10,11 +10,11 @@
     "examples/mintel-line-agent"
   ],
   "scripts": {
-    "build:core": "npm run build -w @eve-line-sales-extension/core",
-    "build:eve": "npm run build:core && npm run build -w @eve-line-sales-extension/eve",
+    "build:core": "npm run build -w @mintelligence/eve-line-sales-core",
+    "build:eve": "npm run build:core && npm run build -w @mintelligence/eve-line-sales",
     "build": "npm run build:eve && npm run build -w mintel-line-agent",
     "test": "vitest run",
-    "typecheck": "npm run build:eve && npm run typecheck -w @eve-line-sales-extension/core && npm run typecheck -w @eve-line-sales-extension/eve && npm run typecheck -w mintel-line-agent",
+    "typecheck": "npm run build:eve && npm run typecheck -w @mintelligence/eve-line-sales-core && npm run typecheck -w @mintelligence/eve-line-sales && npm run typecheck -w mintel-line-agent",
     "dev": "npm run dev -w mintel-line-agent",
     "probe": "npm run probe -w mintel-line-agent --"
   },

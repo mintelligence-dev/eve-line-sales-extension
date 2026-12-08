@@ -8,7 +8,7 @@
  */
 
 import { defineTool } from "eve/tools";
-import { demoDetailsSchema, normalizeDemoDetails } from "@eve-line-sales-extension/core";
+import { demoDetailsSchema, normalizeDemoDetails } from "@mintelligence/eve-line-sales-core";
 import { offerSummary } from "../lib/demo-booking";
 
 export default defineTool({

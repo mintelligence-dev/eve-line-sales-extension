@@ -14,7 +14,7 @@
 import { createHash } from "node:crypto";
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { createLead, demoDetailsSchema, type LeadFields, normalizeDemoDetails } from "@eve-line-sales-extension/core";
+import { createLead, demoDetailsSchema, type LeadFields, normalizeDemoDetails } from "@mintelligence/eve-line-sales-core";
 import { defineTool } from "eve/tools";
 import { announceBooking, settleSummary, thaiDate } from "../lib/demo-booking";
 import { salesforce, settings } from "../lib/settings";

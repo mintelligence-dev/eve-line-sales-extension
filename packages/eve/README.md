@@ -1,11 +1,11 @@
-# @eve-line-sales-extension/eve
+# @mintelligence/eve-line-sales
 
-[![npm](https://img.shields.io/npm/v/@eve-line-sales-extension/eve)](https://www.npmjs.com/package/@eve-line-sales-extension/eve)
+[![npm](https://img.shields.io/npm/v/@mintelligence/eve-line-sales)](https://www.npmjs.com/package/@mintelligence/eve-line-sales)
 
 An [eve](https://eve.dev) extension for a LINE Official Account that sells. It answers on LINE, books product demos with step-by-step Flex cards, saves each request as a Salesforce Lead, and lets the sales team claim and schedule demos from a LINE group. The customer then confirms the date or asks for another in the same chat. LINE runs through [`@mintelligence/chat-adapter-line`](https://github.com/mintelligence-dev/chat-adapter-line).
 
 ```bash
-npm install @eve-line-sales-extension/eve
+npm install @mintelligence/eve-line-sales
 ```
 
 Needs eve 1.4 or later and Node.js 24. Source, the example bot, the Salesforce metadata and the Thai docs are in the [repository](https://github.com/mintelligence-dev/eve-line-sales-extension).
@@ -14,7 +14,7 @@ Needs eve 1.4 or later and Node.js 24. Source, the example bot, the Salesforce m
 
 ```ts
 // agent/extensions/sales.ts
-import sales from "@eve-line-sales-extension/eve";
+import sales from "@mintelligence/eve-line-sales";
 
 export default sales({
   company: { name: "Acme", contactEmail: "sales@acme.example", website: "https://acme.example" },

@@ -7,8 +7,8 @@
 [![eve](https://img.shields.io/badge/eve-1.5-black)](https://eve.dev)
 [![LINE](https://img.shields.io/badge/LINE-Messaging%20API-06C755?logo=line&logoColor=white)](https://developers.line.biz/en/docs/messaging-api/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![eve on npm](https://img.shields.io/npm/v/@eve-line-sales-extension/eve?label=eve)](https://www.npmjs.com/package/@eve-line-sales-extension/eve)
-[![core on npm](https://img.shields.io/npm/v/@eve-line-sales-extension/core?label=core)](https://www.npmjs.com/package/@eve-line-sales-extension/core)
+[![eve on npm](https://img.shields.io/npm/v/@mintelligence/eve-line-sales?label=eve)](https://www.npmjs.com/package/@mintelligence/eve-line-sales)
+[![core on npm](https://img.shields.io/npm/v/@mintelligence/eve-line-sales-core?label=core)](https://www.npmjs.com/package/@mintelligence/eve-line-sales-core)
 
 [English](README.md) · **ภาษาไทย**
 
@@ -16,12 +16,14 @@
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmintelligence-dev%2Feve-line-sales-extension&root-directory=examples%2Fmintel-line-agent&project-name=mintel-line-agent&repository-name=mintel-line-agent&env=LINE_CHANNEL_ACCESS_TOKEN%2CLINE_CHANNEL_SECRET%2CANTHROPIC_API_KEY&envDescription=LINE_CHANNEL_ACCESS_TOKEN%20and%20LINE_CHANNEL_SECRET%3A%20LINE%20Developers%20Console%20%3E%20your%20Messaging%20API%20channel.%20ANTHROPIC_API_KEY%3A%20Claude%20Console%20%3E%20API%20keys.%20Redis%20%28Upstash%29%20is%20added%20on%20this%20page%3B%20Salesforce%20and%20the%20sales%20team%27s%20LINE%20group%20are%20optional%20%28see%20README%29.&envLink=https%3A%2F%2Fgithub.com%2Fmintelligence-dev%2Feve-line-sales-extension%23environment-variables&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22allowConnectExistingProduct%22%3Atrue%7D%5D)
 
+> เปลี่ยนชื่อแพ็กเกจแล้ว: `@eve-line-sales-extension/eve` เป็น `@mintelligence/eve-line-sales` และ `@eve-line-sales-extension/core` เป็น `@mintelligence/eve-line-sales-core` ดู[บันทึกการเปลี่ยนแปลง](CHANGELOG.md)
+
 ## ใน repo นี้มีอะไร
 
 | | คืออะไร | ใช้ยังไง |
 |---|---|---|
-| [`packages/eve`](packages/eve) | eve extension: ช่องทาง LINE, tool นัดเดโม 3 ตัว, instructions ขั้นตอนนัด, การ์ดนัดเดโมและการ์ดกลุ่มทีมขาย และคำสั่ง `!` (เปิดได้) | `npm install @eve-line-sales-extension/eve` แล้ว mount ([เริ่มใช้](#เริ่มใช้-ใส่ใน-agent-ของคุณ)) |
-| [`packages/core`](packages/core) | กติกาล้วนๆ ไม่ผูก LINE หรือ eve: วันที่แบบเวลากรุงเทพ การตรวจข้อมูลคำขอนัด และ Salesforce client สำหรับ Lead | `npm install @eve-line-sales-extension/core` |
+| [`packages/eve`](packages/eve) | eve extension: ช่องทาง LINE, tool นัดเดโม 3 ตัว, instructions ขั้นตอนนัด, การ์ดนัดเดโมและการ์ดกลุ่มทีมขาย และคำสั่ง `!` (เปิดได้) | `npm install @mintelligence/eve-line-sales` แล้ว mount ([เริ่มใช้](#เริ่มใช้-ใส่ใน-agent-ของคุณ)) |
+| [`packages/core`](packages/core) | กติกาล้วนๆ ไม่ผูก LINE หรือ eve: วันที่แบบเวลากรุงเทพ การตรวจข้อมูลคำขอนัด และ Salesforce client สำหรับ Lead | `npm install @mintelligence/eve-line-sales-core` |
 | [`examples/mintel-line-agent`](examples/mintel-line-agent) | บอทของ M Intelligence ที่สร้างบน extension: ข้อมูลบริษัท การ์ดสำเร็จรูป และปุ่มลัด | [ติดตั้งของคุณเอง](#ติดตั้งบอทตัวอย่าง) |
 | [`salesforce/`](salesforce) | metadata ของ org: External Client App, ช่อง Demo ใน Lead และ permission set | [ตั้งค่า Salesforce](#ตั้งค่า-salesforce) |
 
@@ -63,14 +65,14 @@
 มี agent ของ eve อยู่แล้ว? ติดตั้ง extension:
 
 ```bash
-npm install @eve-line-sales-extension/eve
+npm install @mintelligence/eve-line-sales
 ```
 
 แล้ว mount ด้วยไฟล์เดียว:
 
 ```ts
 // agent/extensions/sales.ts
-import sales from "@eve-line-sales-extension/eve";
+import sales from "@mintelligence/eve-line-sales";
 
 export default sales({
   company: { name: "Acme", contactEmail: "sales@acme.example", website: "https://acme.example" },
@@ -223,11 +225,11 @@ cloudflared tunnel --url http://localhost:2000  # LINE เรียกได้�
 
 ```
 packages/
-  core/                     @eve-line-sales-extension/core · ไม่ผูก LINE หรือ eve · มี unit test
+  core/                     @mintelligence/eve-line-sales-core · ไม่ผูก LINE หรือ eve · มี unit test
     src/dates.ts            วันที่แบบเวลากรุงเทพ และช่วงวันที่จองได้
     src/demo-details.ts     ข้อมูลคำขอนัดและการตรวจค่า
     src/salesforce.ts       login สร้าง Lead และอัปเดตช่อง Demo ผ่าน REST API
-  eve/                      @eve-line-sales-extension/eve · extension ที่ mount ในบอท
+  eve/                      @mintelligence/eve-line-sales · extension ที่ mount ในบอท
     extension/extension.ts  config: บริษัท หัวข้อเดโม Salesforce กลุ่มทีมขาย Redis การ์ด
     extension/channels/line.ts   ช่องทาง LINE: การ์ดต้อนรับ ปุ่ม การเข้ากลุ่ม และแนบการ์ดไปกับคำตอบ
     extension/tools/        offer_demo_form · show_demo_summary · record_demo_request
