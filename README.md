@@ -229,7 +229,7 @@ examples/mintel-line-agent/ M Intelligence's bot, what the Deploy button install
 salesforce/                 org metadata: External Client App, Lead fields, permission sets
 ```
 
-Built with [eve](https://eve.dev) · Vercel AI SDK 7 with Anthropic · Vercel [Chat SDK](https://chat-sdk.dev) 4 with `@m-intelligence/chat-adapter-line` · LINE Messaging API · Upstash Redis (`@chat-adapter/state-redis`) · Salesforce REST API · Zod 4 · TypeScript 7.
+Built with [eve](https://eve.dev) · Vercel AI SDK 7 with Anthropic · Vercel [Chat SDK](https://chat-sdk.dev) 4 with `@mintelligence/chat-adapter-line` · LINE Messaging API · Upstash Redis (`@chat-adapter/state-redis`) · Salesforce REST API · Zod 4 · TypeScript 7.
 
 ## Limits
 

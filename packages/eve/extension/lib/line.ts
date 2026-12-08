@@ -10,7 +10,7 @@
 
 import { createMemoryState } from "@chat-adapter/state-memory";
 import { createRedisState } from "@chat-adapter/state-redis";
-import { createLineAdapter } from "@m-intelligence/chat-adapter-line";
+import { createLineAdapter } from "@mintelligence/chat-adapter-line";
 import extension from "../extension";
 
 /**

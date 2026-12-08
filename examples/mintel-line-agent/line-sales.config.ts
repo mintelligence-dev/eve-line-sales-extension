@@ -18,7 +18,7 @@ import {
   lineFlex,
   lineLocation,
   quickReplyItem,
-} from "@m-intelligence/chat-adapter-line";
+} from "@mintelligence/chat-adapter-line";
 import type { CardElement } from "chat";
 
 const BRAND = "#1E40AF";

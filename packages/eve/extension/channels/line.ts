@@ -12,7 +12,7 @@ import {
   decodeThreadId,
   lineText,
   withQuickReplies,
-} from "@m-intelligence/chat-adapter-line";
+} from "@mintelligence/chat-adapter-line";
 import type { ActionEvent, Message, Thread } from "chat";
 import { chatSdkChannel } from "eve/channels/chat-sdk";
 import {

@@ -38,7 +38,7 @@ import {
   uriAction,
   withQuickReplies,
   withSender,
-} from "@m-intelligence/chat-adapter-line";
+} from "@mintelligence/chat-adapter-line";
 import type { ActionEvent, CardElement, Message, Thread } from "chat";
 import { settings } from "./settings";
 

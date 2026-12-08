@@ -50,7 +50,7 @@
     "@chat-adapter/state-memory": "^4.45.0",
     "@chat-adapter/state-redis": "^4.45.0",
     "@eve-line-sales-extension/core": "0.1.0",
-    "@m-intelligence/chat-adapter-line": "^0.3.0",
+    "@mintelligence/chat-adapter-line": "^0.3.0",
     "chat": "^4.45.0",
     "zod": "4.6.7"
   },

@@ -5,7 +5,7 @@ contact_links:
     about: Report a vulnerability privately, not as a public issue
   - name: LINE adapter
     url: https://github.com/mintelligence-dev/chat-adapter-line/issues
-    about: Problems with how messages, cards or webhooks are handled by @m-intelligence/chat-adapter-line
+    about: Problems with how messages, cards or webhooks are handled by @mintelligence/chat-adapter-line
   - name: eve documentation
     url: https://eve.dev/docs
     about: Questions about eve itself (agents, channels, extensions, deployment) are answered there
