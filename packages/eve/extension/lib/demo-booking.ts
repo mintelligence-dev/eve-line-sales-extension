@@ -37,7 +37,7 @@ import {
   lineText,
   postbackAction,
   uriAction,
-} from "@m-intelligence/chat-adapter-line";
+} from "@mintelligence/chat-adapter-line";
 import {
   addDays,
   bangkokNow,

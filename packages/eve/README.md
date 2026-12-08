@@ -2,7 +2,7 @@
 
 [![npm](https://img.shields.io/npm/v/@eve-line-sales-extension/eve)](https://www.npmjs.com/package/@eve-line-sales-extension/eve)
 
-An [eve](https://eve.dev) extension for a LINE Official Account that sells. It answers on LINE, books product demos with step-by-step Flex cards, saves each request as a Salesforce Lead, and lets the sales team claim and schedule demos from a LINE group. The customer then confirms the date or asks for another in the same chat. LINE runs through [`@m-intelligence/chat-adapter-line`](https://github.com/mintelligence-dev/chat-adapter-line).
+An [eve](https://eve.dev) extension for a LINE Official Account that sells. It answers on LINE, books product demos with step-by-step Flex cards, saves each request as a Salesforce Lead, and lets the sales team claim and schedule demos from a LINE group. The customer then confirms the date or asks for another in the same chat. LINE runs through [`@mintelligence/chat-adapter-line`](https://github.com/mintelligence-dev/chat-adapter-line).
 
 ```bash
 npm install @eve-line-sales-extension/eve

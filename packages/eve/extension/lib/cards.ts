@@ -3,7 +3,7 @@
  * answers without the model.
  */
 
-import type { LineQuickReplyItem } from "@m-intelligence/chat-adapter-line";
+import type { LineQuickReplyItem } from "@mintelligence/chat-adapter-line";
 import { settings } from "./settings";
 
 /** Quick-reply chips for under a message, minus the one that produced it. */

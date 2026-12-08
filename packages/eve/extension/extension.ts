@@ -1,4 +1,4 @@
-import type { LineFlexMessage, LineLocationMessage, LineQuickReplyItem } from "@m-intelligence/chat-adapter-line";
+import type { LineFlexMessage, LineLocationMessage, LineQuickReplyItem } from "@mintelligence/chat-adapter-line";
 import type { CardElement } from "chat";
 import { defineExtension } from "eve/extension";
 import { z } from "zod";
