@@ -1,4 +1,5 @@
 import type { LineFlexMessage, LineLocationMessage, LineQuickReplyItem } from "@mintelligence/chat-adapter-line";
+import { LANGUAGES } from "@mintelligence/eve-line-sales-core";
 import type { CardElement } from "chat";
 import { defineExtension } from "eve/extension";
 import { z } from "zod";
@@ -12,12 +13,16 @@ const chip = z.custom<LineQuickReplyItem>(
   (value) => typeof value === "object" && value !== null && (value as { type?: unknown }).type === "action",
   "a LINE quick-reply item"
 );
+/** `th` for Thai, `en` for English. */
+const language = z.enum(LANGUAGES);
+/** A part of the day on the form: what the button says, and what the agent is told. */
+const slot = z.object({ label: z.string().min(1), text: z.string().min(1) });
 
 export default defineExtension({
   config: z.object({
     /** The business the LINE Official Account speaks for. */
     company: z.object({
-      /** Shown on cards, such as "นัดเดโมกับ <name>", and as the bot's name. */
+      /** Shown on cards, such as "Demo with <name>", and as the bot's name. */
       name: z.string().min(1),
       /** Where the agent sends customers when a request can't be saved or they would rather email. */
       contactEmail: z.string().email(),
@@ -25,17 +30,34 @@ export default defineExtension({
     }),
     /** Header and button colour of the demo cards. */
     brandColor: z.string().default("#1E40AF"),
+    /**
+     * The language of the bot's own cards and notices. A customer gets the
+     * language of their latest message with words in it, remembered per LINE
+     * user; the sales group always gets its own.
+     */
+    language: z
+      .object({
+        /** For a customer who has not written a word yet, such as one who only tapped a button. */
+        customerDefault: language.default("th"),
+        /** The sales group's cards and notices, and the Description on each Lead. */
+        salesGroup: language.default("th"),
+      })
+      .default({ customerDefault: "th", salesGroup: "th" }),
     /** The demo form and the Leads it creates. */
     demo: z.object({
-      /** Step 1 of the form: what the customer wants to see. */
+      /** Step 1 of the form: what the customer wants to see. Saved to the Lead as it is. */
       topics: z.array(z.string().min(1)).min(1),
-      /** Step 3: parts of the day, by value: what the button says, and what the agent is told. */
+      /**
+       * Step 3: parts of the day, by value: what the button says, and what the
+       * agent is told. `en` is the English version; without it English cards
+       * show `label` and `text`.
+       */
       slots: z
-        .record(z.string(), z.object({ label: z.string().min(1), text: z.string().min(1) }))
+        .record(z.string(), slot.extend({ en: slot.optional() }))
         .default({
-          afternoon: { label: "ช่วงบ่าย", text: "สะดวกช่วงบ่าย" },
-          any: { label: "ได้ทั้งวัน", text: "สะดวกได้ทั้งวัน" },
-          morning: { label: "ช่วงเช้า", text: "สะดวกช่วงเช้า" },
+          afternoon: { label: "ช่วงบ่าย", text: "สะดวกช่วงบ่าย", en: { label: "Afternoon", text: "Afternoon suits me" } },
+          any: { label: "ได้ทั้งวัน", text: "สะดวกได้ทั้งวัน", en: { label: "Any time", text: "Any time of day suits me" } },
+          morning: { label: "ช่วงเช้า", text: "สะดวกช่วงเช้า", en: { label: "Morning", text: "Morning suits me" } },
         }),
       /** Lead Source on each Lead. */
       leadSource: z.string().min(1).default("LINE"),
@@ -56,8 +78,9 @@ export default defineExtension({
     /** The sales team's LINE group, where new requests are posted and demos are booked. */
     salesGroupId: z.string().optional(),
     /**
-     * Redis for Chat SDK state: reply tokens, subscriptions, the greeting flag, and demo bookings.
-     * Without it state is kept in memory and lost on every cold start.
+     * Redis for Chat SDK state: reply tokens, subscriptions, the greeting flag,
+     * demo bookings, and each customer's language. Without it state is kept in
+     * memory and lost on every cold start.
      */
     redisUrl: z.string().optional(),
     /** Ready-made content the LINE channel answers without the model. */
@@ -72,9 +95,23 @@ export default defineExtension({
       followUps: z.array(chip).default([]),
       /** Action ID that opens the demo form at once, for a "book a demo" button or chip. */
       demoActionId: z.string().default("ask:demo"),
+      /**
+       * English versions for customers who write in English. Anything left
+       * out falls back to the content above: `info` and `askPrompts` key by
+       * key, `welcome` and `followUps` as a whole.
+       */
+      en: z
+        .object({
+          welcome: card.optional(),
+          info: z.record(z.string(), flex).optional(),
+          askPrompts: z.record(z.string(), z.string()).optional(),
+          followUps: z.array(chip).optional(),
+        })
+        .optional(),
     }),
     /**
-     * "!" commands that show what LINE can render, with your own media. Leave out to turn them off.
+     * "!" commands that show what LINE can render, with your own media. Their
+     * text is in English. Leave out to turn them off.
      */
     showcase: z
       .object({

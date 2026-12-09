@@ -42,10 +42,10 @@ sales LINE group ◀── new request card ── take it · book a date ──
 ```
 
 1. **Answers customers on LINE** about the company, its services and published customer cases, in the language they write in, from the content in `examples/mintel-line-agent/agent/instructions/`. Short answers are plain text; answers with several headings or a table become Flex cards.
-2. **Welcome card and ready-made cards:** a first message gets a card with Services / Customer cases / Contact sales, answered at once without the model, and quick-reply chips sit under every answer.
+2. **Welcome card and ready-made cards:** a first message gets a card with Services / Customer cases / Contact sales, answered at once without the model, and quick-reply chips sit under every answer. **Every card follows the customer's language:** Thai for a customer who writes in Thai, English for one who writes in English. Cards in the sales team's group are in the team's language (Thai by default).
 3. **Books demos:** three small cards, one at a time (topic → a day on LINE's calendar → part of the day) → a summary card to **confirm / edit / cancel** → a **Salesforce Lead**, with a card carrying the reference code for the customer.
 4. **Sales schedule from a LINE group:** each new request is posted as a card in the sales team's group with **Take it** / **Book a date** / **Open the Lead in Salesforce**. Once booked, the customer gets a card to **confirm** or **ask for another day**, and the Lead follows every step.
-5. **Showcase commands:** a message starting with `!` is answered with a ready-made sample, no model involved, covering every message type LINE can show (`!help` for the menu).
+5. **Showcase commands:** a message starting with `!` is answered with a ready-made sample in English, no model involved, covering every message type LINE can show (`!help` for the menu).
 6. **Never quotes prices or invents facts:** anything it has no information on, or a request for a person, goes to the sales team's contact details.
 
 ## Safeguards
@@ -105,9 +105,11 @@ export default sales({
 });
 ```
 
+The extension's own cards (the demo form, the summary, the booked date, the sales group's cards) come in Thai and English. A customer gets the language of their latest message with words in it, remembered per LINE user; until they write, `language.customerDefault` (default `"th"`). The sales group always gets `language.salesGroup` (default `"th"`). Your own ready-made content goes in `cards`, with English versions for English-speaking customers in `cards.en` ([Languages](packages/eve#languages)).
+
 Your agent gets the `sales__line` channel (webhook at `/eve/v1/line`), the `sales__offer_demo_form`, `sales__show_demo_summary` and `sales__record_demo_request` tools, and the demo-booking instructions. The extension only describes the booking flow; your agent keeps its own identity and model. Set `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_CHANNEL_SECRET` in the agent's environment, and turn off eve's optional default tools with `defaultTools: false` in `agent/agent.ts`, because anyone who adds the account can talk to it.
 
-[`examples/mintel-line-agent/line-sales.config.ts`](examples/mintel-line-agent/line-sales.config.ts) sets every value, including ready-made info cards, quick replies and the `!` showcase. Every setting is described in [`packages/eve`](packages/eve#settings).
+[`examples/mintel-line-agent/line-sales.config.ts`](examples/mintel-line-agent/line-sales.config.ts) sets every value, including ready-made info cards and quick replies in Thai and English, and the `!` showcase. Every setting is described in [`packages/eve`](packages/eve#settings).
 
 Needs eve 1.4 or later and Node.js 24.
 
@@ -190,7 +192,7 @@ Every variable is described in [`.env.example`](examples/mintel-line-agent/.env.
 | LINE message types | `!flex` `!template` `!confirm` `!carousel` `!image_carousel` `!sticker` `!image` `!location` |
 | Answers and more | `!markdown` `!table` `!wide_table` `!code` `!blockquote` `!long` `!emoji` `!sender` `!quote` `!loading` |
 
-Quick replies, the loading animation and the clipboard action work in the LINE mobile apps only.
+The samples are in English for everyone. Quick replies, the loading animation and the clipboard action work in the LINE mobile apps only.
 
 ## Develop
 
@@ -208,7 +210,7 @@ Then set the channel's Webhook URL to `https://<tunnel>/eve/v1/line`.
 | Command | |
 |---|---|
 | `npm run dev` | Run the example bot locally (builds core first) |
-| `npm test` | Unit tests for `packages/core` |
+| `npm test` | Unit tests for `packages/core`, and the extension's cards in both languages |
 | `npm run typecheck` | Type-check the whole workspace |
 | `npm run build` | Build core, the extension and the example bot |
 | `npm run probe` | Send a LINE-signed webhook to the local bot, no LINE account needed |
@@ -220,7 +222,8 @@ Every level of testing is described in [TESTING.md](TESTING.md).
 ```
 packages/
   core/                     @mintelligence/eve-line-sales-core · no LINE or eve dependency · unit tested
-    src/dates.ts            Bangkok dates and the bookable window
+    src/dates.ts            Bangkok dates, the bookable window, Thai and English dates
+    src/language.ts         which language a customer writes in, and English content with a fallback
     src/demo-details.ts     what a demo request holds, and its checks
     src/salesforce.ts       sign-in, Lead creation, and Demo field updates over the REST API
   eve/                      @mintelligence/eve-line-sales · the extension an agent mounts
@@ -228,9 +231,10 @@ packages/
     extension/channels/line.ts   the LINE channel: welcome card, buttons, group joins, cards on replies
     extension/tools/        offer_demo_form · show_demo_summary · record_demo_request
     extension/instructions/ the demo-booking steps, and how to answer stickers and media
-    extension/lib/          adapter + state, demo and sales-group cards, the ! commands
+    extension/lib/          adapter + state, demo and sales-group cards, their words in Thai and English, each customer's language, the ! commands
+    test/                   the cards in both languages, and the showcase, against a stubbed LINE
 examples/mintel-line-agent/ M Intelligence's bot, what the Deploy button installs
-  line-sales.config.ts      company details, ready-made cards, quick replies, values from env
+  line-sales.config.ts      company details, ready-made cards and quick replies in Thai and English, values from env
   agent/agent.ts            the model (AI_MODEL via AI Gateway) and defaultTools: false
   agent/extensions/sales.ts mounts the extension with the config above
   agent/instructions/       identity, rules, company, services and use cases
@@ -243,10 +247,11 @@ Built with [eve](https://eve.dev) · Vercel AI SDK 7 and AI Gateway · Vercel [C
 
 ## Limits
 
-- **The company knowledge is a snapshot** of the website from September 2026; update both `examples/mintel-line-agent/agent/instructions/` and `examples/mintel-line-agent/line-sales.config.ts` together.
+- **The company knowledge is a snapshot** of the website from September 2026; update both `examples/mintel-line-agent/agent/instructions/` and `examples/mintel-line-agent/line-sales.config.ts` (both languages) together.
 - **One sales group only**, and an org with a Private Lead sharing model needs a sharing rule before the bot can edit Leads.
 - **The first answer in a new chat is a push**, because the welcome card used that message's reply token.
-- **Automated tests cover `packages/core` only.** The LINE channel and the tools are tested as described in [TESTING.md](TESTING.md), and there is no alerting yet.
+- **Two languages, told apart by script.** Cards come in Thai and English only. A message with words and no Thai script counts as English, so a Thai customer who writes a whole message in English gets English cards until they write Thai again. Contact details typed in English are the exception and keep Thai, but only when the message has an email address or a phone number: a name and company alone count as English.
+- **Automated tests cover `packages/core` and the extension's cards.** The LINE channel and the tools are tested as described in [TESTING.md](TESTING.md), and there is no alerting yet.
 
 ## Contributing
 

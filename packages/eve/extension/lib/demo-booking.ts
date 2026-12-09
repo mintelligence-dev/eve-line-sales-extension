@@ -10,13 +10,18 @@
  * 3. `record_demo_request` saves the Lead, answers with a card of what was
  *    saved, and posts a card to the sales group named by
  *    `salesGroupId` in the mount.
- * 4. In the group, someone taps "รับเรื่อง" to take it, and "นัดวันเดโม" to
+ * 4. In the group, someone taps "Take it" to take it, and "Book a date" to
  *    pick a date and time. The bot writes it to the Lead and sends the
  *    customer a card to confirm or ask for another day.
  * 5. The customer's answer goes back to the Lead and to the group.
  *
  * Cards meant for the customer's chat ride on the agent's reply: a tool only
  * queues them, and the LINE channel attaches them to the reply it sends.
+ *
+ * Everything the customer sees is in their language, and everything the
+ * sales group sees in the team's (`lib/language.ts`); the words are in
+ * `lib/text.ts`. What is saved, such as topics and reference codes, is the
+ * same in both.
  *
  * Only step 3 and the customer's answer in 5 push to the group, and pushes
  * to a group are metered per member. Everything said to whoever tapped a
@@ -45,19 +50,23 @@ import {
   type DemoDetails,
   type DemoLeadFields,
   type DemoStatus,
+  formatDate,
   instant,
   isBookableDay,
+  type Language,
   leadUrl,
+  localized,
   PICKER_DAYS,
-  thaiDate,
   today,
   updateDemoFields,
 } from "@mintelligence/eve-line-sales-core";
 import type { ActionEvent, Author } from "chat";
+import { customerLanguage, salesLanguage } from "./language";
 import { line, state } from "./line";
 import { salesforce, salesGroupId, settings } from "./settings";
+import { type Text, text } from "./text";
 
-export { isBookableDay, thaiDate };
+export { formatDate, isBookableDay };
 
 const ON_BRAND_MUTED = "#FFFFFFB3";
 const BODY = "#1F2937";
@@ -76,8 +85,13 @@ const WIZARD_TTL_MS = SUMMARY_TTL_MS;
 const brand = (): string => settings().brandColor;
 /** Topics on the form, from the mount's `demo.topics`. */
 const topics = (): string[] => settings().demo.topics;
-/** Parts of the day, from the mount's `demo.slots`: what the button says, and what the agent is told. */
-const slots = (): Record<string, { label: string; text: string }> => settings().demo.slots;
+/** Parts of the day, from the mount's `demo.slots`, by value. */
+const slots = () => settings().demo.slots;
+/** A part of the day in a language: what the button says, and what the agent is told. */
+function slotIn(value: string, language: Language): { label: string; text: string } | undefined {
+  const slot = slots()[value];
+  return slot && localized(language, { label: slot.label, text: slot.text }, slot.en);
+}
 /** The date step's "not yet" button, told apart from a picked day. */
 const NO_DATE = "none";
 
@@ -102,7 +116,7 @@ export interface DemoBooking {
   phone?: string;
   /** YYYY-MM-DD. */
   preferredDate?: string;
-  /** The customer's own words, such as "ช่วงเช้า". */
+  /** The customer's own words, such as "ช่วงเช้า" or "mornings". */
   preferredTime?: string;
   reference: string;
   /** When sales booked the demo: YYYY-MM-DDTHH:mm, Bangkok time. */
@@ -151,15 +165,16 @@ export async function takeAttachments(userId: string): Promise<LineOutboundMessa
     return [];
   }
   await state.delete(attachmentsKey(userId));
+  const language = await customerLanguage(userId);
   return Promise.all(
     queued.map((attachment) => {
       switch (attachment.kind) {
         case "form":
-          return startForm(userId);
+          return startForm(userId, language);
         case "summary":
-          return summaryCard(attachment.details, attachment.id);
+          return summaryCard(attachment.details, attachment.id, language);
         default:
-          return savedCard(attachment.details, attachment.reference);
+          return savedCard(attachment.details, attachment.reference, language);
       }
     })
   );
@@ -221,9 +236,15 @@ async function salesGroupThreadId(customerUserId?: string): Promise<string | und
   return botUserId ? encodeThreadId({ botUserId, sourceId: groupId, sourceType: "group" }) : undefined;
 }
 
-/** A person's name for a message, never a bare LINE user ID. */
-function personName(author: Author): string {
-  return /^U[0-9a-f]{32}$/.test(author.fullName) ? "ทีมขาย" : author.fullName;
+/**
+ * Who someone in the sales group is, as kept on a booking: their LINE name,
+ * or their LINE user ID when LINE gave no name.
+ */
+const personName = (author: Author): string => author.fullName;
+
+/** A name kept on a booking, for a message: never a bare LINE user ID. */
+function personLabel(name: string, t: Text): string {
+  return /^U[0-9a-f]{32}$/.test(name) ? t.salesTeam : name;
 }
 
 /** LINE's retry key: a UUID that is the same every time for the same push. */
@@ -313,34 +334,37 @@ async function stepButton(
 }
 
 /** What the customer picked so far, shown on the next card. */
-function chosen(form: DemoForm): LineFlexComponent[] {
+function chosen(form: DemoForm, language: Language): LineFlexComponent[] {
+  const t = text(language);
   const rows: LineFlexComponent[] = [];
   if (form.topic) {
-    rows.push(row("เรื่อง", form.topic));
+    rows.push(row(t.topic, form.topic));
   }
   if (form.date) {
-    rows.push(row("วันที่", form.date === NO_DATE ? "ยังไม่ระบุ" : thaiDate(form.date)));
+    rows.push(row(t.date, form.date === NO_DATE ? t.notSet : formatDate(form.date, language)));
   }
   return rows.length > 0 ? [...rows, { margin: "md", type: "separator" }] : [];
 }
 
-const stepCard = (step: number, title: string, body: LineFlexComponent[]): LineOutboundMessage =>
-  lineFlex(`นัดเดโม ขั้นที่ ${step}/3: ${title}`, bubble(header(`นัดเดโม · ขั้นที่ ${step}/3`, title), body, []));
+const stepCard = (t: Text, step: number, title: string, body: LineFlexComponent[]): LineOutboundMessage =>
+  lineFlex(t.formAltText(step, title), bubble(header(t.formCaption(step), title), body, []));
 
 /** Step 1: the topic. */
-async function topicCard(form: DemoForm): Promise<LineOutboundMessage> {
+async function topicCard(form: DemoForm, language: Language): Promise<LineOutboundMessage> {
+  const t = text(language);
   const buttons = await Promise.all(
-    topics().map((topic) => stepButton(form, "topic", topic, topic, `อยากดูเดโมเรื่อง ${topic}`))
+    topics().map((topic) => stepButton(form, "topic", topic, topic, t.wantsTopic(topic)))
   );
-  return stepCard(1, "อยากดูเดโมเรื่องไหน", buttons);
+  return stepCard(t, 1, t.topicTitle, buttons);
 }
 
 /** Step 2: a day on LINE's date picker, or none yet. */
-async function dateCard(form: DemoForm): Promise<LineOutboundMessage> {
-  return stepCard(2, "วันไหนสะดวก", [
-    ...chosen(form),
+async function dateCard(form: DemoForm, language: Language): Promise<LineOutboundMessage> {
+  const t = text(language);
+  return stepCard(t, 2, t.dateTitle, [
+    ...chosen(form, language),
     {
-      action: datetimePickerAction("📅 เลือกวันที่", await encode(`${FORM_ACTION_PREFIX}date:${form.id}`), "date", {
+      action: datetimePickerAction(t.pickDay, await encode(`${FORM_ACTION_PREFIX}date:${form.id}`), "date", {
         max: addDays(today(), PICKER_DAYS),
         min: addDays(today(), 1),
       }),
@@ -349,24 +373,31 @@ async function dateCard(form: DemoForm): Promise<LineOutboundMessage> {
       style: "primary",
       type: "button",
     },
-    await stepButton(form, "date", "ยังไม่ระบุวัน", NO_DATE, "ยังไม่ระบุวันที่สะดวก"),
+    await stepButton(form, "date", t.noDay, NO_DATE, t.noDaySaid),
   ]);
 }
 
 /** Step 3: the part of the day. */
-async function slotCard(form: DemoForm): Promise<LineOutboundMessage> {
+async function slotCard(form: DemoForm, language: Language): Promise<LineOutboundMessage> {
+  const t = text(language);
   const buttons = await Promise.all(
-    Object.entries(slots()).map(([value, slot]) => stepButton(form, "slot", slot.label, value, slot.text))
+    Object.keys(slots()).map((value) => {
+      const slot = slotIn(value, language);
+      return slot ? stepButton(form, "slot", slot.label, value, slot.text) : undefined;
+    })
   );
-  return stepCard(3, "ช่วงเวลาไหนสะดวก", [...chosen(form), ...buttons]);
+  return stepCard(t, 3, t.slotTitle, [
+    ...chosen(form, language),
+    ...buttons.filter((button): button is LineFlexComponent => button !== undefined),
+  ]);
 }
 
 /** Start a fresh form for this customer and give its first card. */
-async function startForm(userId: string): Promise<LineOutboundMessage> {
+async function startForm(userId: string, language: Language): Promise<LineOutboundMessage> {
   const form: DemoForm = { id: newId(userId) };
   await state.connect();
   await state.set(wizardKey(userId), form, WIZARD_TTL_MS);
-  return topicCard(form);
+  return topicCard(form, language);
 }
 
 /**
@@ -374,34 +405,39 @@ async function startForm(userId: string): Promise<LineOutboundMessage> {
  * the first card, for a reply of its own.
  */
 export async function demoFormStart(userId: string): Promise<LineOutboundMessage[]> {
-  return [lineText("เลือกทีละขั้นในการ์ดด้านล่างได้เลยครับ"), await startForm(userId)];
+  const language = await customerLanguage(userId);
+  return [lineText(text(language).formIntro), await startForm(userId, language)];
 }
 
-/** The finished form as one sentence for the agent. */
-function formSentence(form: DemoForm): string {
+/** The finished form as one sentence for the agent, in the customer's language. */
+function formSentence(form: DemoForm, language: Language): string {
+  const t = text(language);
   return [
-    form.topic && `อยากดูเดโมเรื่อง ${form.topic}`,
-    form.date && form.date !== NO_DATE ? `วันที่สะดวก: ${thaiDate(form.date)} (${form.date})` : "ยังไม่ระบุวันที่สะดวก",
-    form.slot && slots()[form.slot]?.text,
+    form.topic && t.wantsTopic(form.topic),
+    form.date && form.date !== NO_DATE ? t.daySaid(formatDate(form.date, language), form.date) : t.noDaySaid,
+    form.slot && slotIn(form.slot, language)?.text,
   ]
     .filter(Boolean)
     .join(" · ");
 }
 
 /** A demo request's details as card rows. */
-function detailRows(details: DemoDetails): LineFlexComponent[] {
-  const rows = [row("ชื่อ", details.name), row("บริษัท", details.company)];
+function detailRows(details: DemoDetails, language: Language): LineFlexComponent[] {
+  const t = text(language);
+  const rows = [row(t.name, details.name), row(t.company, details.company)];
   if (details.phone) {
-    rows.push(row("โทร", details.phone));
+    rows.push(row(t.phone, details.phone));
   }
   if (details.email) {
-    rows.push(row("อีเมล", details.email));
+    rows.push(row(t.email, details.email));
   }
-  rows.push(row("อยากดู", details.interest));
-  const when = [details.preferredDate && thaiDate(details.preferredDate), details.preferredTime].filter(Boolean);
-  rows.push(row("วันที่สะดวก", when.length > 0 ? when.join(" · ") : "ยังไม่ระบุ"));
+  rows.push(row(t.interest, details.interest));
+  const when = [details.preferredDate && formatDate(details.preferredDate, language), details.preferredTime].filter(
+    Boolean
+  );
+  rows.push(row(t.preferredDay, when.length > 0 ? when.join(" · ") : t.notSet));
   if (details.note) {
-    rows.push(row("หมายเหตุ", details.note));
+    rows.push(row(t.note, details.note));
   }
   return rows;
 }
@@ -416,7 +452,8 @@ const smallPrint = (text: string): LineFlexComponent => ({
 });
 
 /** The details to confirm before saving, with confirm, edit, and cancel. */
-async function summaryCard(details: DemoDetails, id: string): Promise<LineOutboundMessage> {
+async function summaryCard(details: DemoDetails, id: string, language: Language): Promise<LineOutboundMessage> {
+  const t = text(language);
   const button = async (
     label: string,
     step: string,
@@ -431,16 +468,16 @@ async function summaryCard(details: DemoDetails, id: string): Promise<LineOutbou
     ...(style === "primary" ? { color: brand() } : {}),
   });
   return lineFlex(
-    `สรุปคำขอนัดเดโมของ ${details.company} กดยืนยัน แก้ไข หรือยกเลิก`,
+    t.summaryAltText(details.company),
     bubble(
-      header("ตรวจสอบก่อนส่งให้ทีมขาย", "สรุปคำขอนัดเดโม"),
-      [...detailRows(details), smallPrint("ข้อมูลนี้ใช้เพื่อให้ทีมขายติดต่อกลับเรื่องเดโมเท่านั้น")],
+      header(t.summaryCaption, t.summaryTitle),
+      [...detailRows(details, language), smallPrint(t.summaryPrivacy)],
       [
-        await button("ยืนยัน", "confirm", "ยืนยันข้อมูล", "primary"),
+        await button(t.confirm, "confirm", t.confirmSaid, "primary"),
         {
           contents: [
-            await button("แก้ไข", "edit", "ขอแก้ไขข้อมูล", "secondary"),
-            await button("ยกเลิก", "cancel", "ยกเลิกการขอนัดเดโม", "secondary"),
+            await button(t.edit, "edit", t.editSaid, "secondary"),
+            await button(t.cancel, "cancel", t.cancelSaid, "secondary"),
           ],
           layout: "horizontal",
           spacing: "sm",
@@ -452,24 +489,24 @@ async function summaryCard(details: DemoDetails, id: string): Promise<LineOutbou
 }
 
 /** What was saved, for the customer to keep. */
-async function savedCard(details: DemoDetails, reference: string): Promise<LineOutboundMessage> {
+async function savedCard(details: DemoDetails, reference: string, language: Language): Promise<LineOutboundMessage> {
+  const t = text(language);
   return lineFlex(
-    `บันทึกคำขอนัดเดโมแล้ว เลขอ้างอิง ${reference}`,
+    t.savedAltText(reference),
     bubble(
-      header("บันทึกคำขอนัดเดโมแล้ว", `✅ ${reference}`),
-      [
-        ...detailRows(details),
-        smallPrint("ทีมขายจะส่งวันและเวลานัดมาในแชตนี้ให้กดยืนยันครับ แจ้งเลขอ้างอิงนี้ได้ถ้าติดต่อทีมขาย"),
-      ],
+      header(t.savedCaption, `✅ ${reference}`),
+      [...detailRows(details, language), smallPrint(t.savedNext)],
       []
     )
   );
 }
 
 /** What the customer wanted, for a card row. */
-function preference(booking: DemoBooking): string {
-  const parts = [booking.preferredDate && thaiDate(booking.preferredDate), booking.preferredTime].filter(Boolean);
-  return parts.length > 0 ? parts.join(" · ") : "ยังไม่ระบุ";
+function preference(booking: DemoBooking, language: Language): string {
+  const parts = [booking.preferredDate && formatDate(booking.preferredDate, language), booking.preferredTime].filter(
+    Boolean
+  );
+  return parts.length > 0 ? parts.join(" · ") : text(language).notSet;
 }
 
 /** Initial value of the sales date-time picker: the customer's day, mid-slot. */
@@ -477,17 +514,17 @@ function pickerStart(booking: DemoBooking): string | undefined {
   if (!(booking.preferredDate && booking.preferredDate > today())) {
     return undefined;
   }
-  const afternoon = booking.preferredTime?.includes("บ่าย");
+  const afternoon = /บ่าย|afternoon/i.test(booking.preferredTime ?? "");
   return `${booking.preferredDate}T${afternoon ? "14:00" : "10:00"}`;
 }
 
 /** The sales group's controls for one booking. */
-async function salesControls(booking: DemoBooking, claim: boolean): Promise<LineFlexComponent[]> {
+async function salesControls(booking: DemoBooking, claim: boolean, t: Text): Promise<LineFlexComponent[]> {
   const controls: LineFlexComponent[] = [];
   if (claim) {
     controls.push({
-      action: postbackAction("✋ รับเรื่อง", await encode(`${ACTION_PREFIX}claim:${booking.reference}`), {
-        displayText: `รับเรื่อง ${booking.reference}`,
+      action: postbackAction(t.take, await encode(`${ACTION_PREFIX}claim:${booking.reference}`), {
+        displayText: t.takeSaid(booking.reference),
       }),
       height: "sm",
       style: "secondary",
@@ -497,7 +534,7 @@ async function salesControls(booking: DemoBooking, claim: boolean): Promise<Line
   const initial = pickerStart(booking);
   controls.push({
     action: datetimePickerAction(
-      "📅 นัดวันเดโม",
+      t.book,
       await encode(`${ACTION_PREFIX}schedule:${booking.reference}`),
       "datetime",
       {
@@ -514,7 +551,7 @@ async function salesControls(booking: DemoBooking, claim: boolean): Promise<Line
   const org = salesforce();
   if (org && booking.leadId) {
     controls.push({
-      action: uriAction("เปิด Lead ใน Salesforce", leadUrl(org, booking.leadId)),
+      action: uriAction(t.openLead, leadUrl(org, booking.leadId)),
       height: "sm",
       style: "link",
       type: "button",
@@ -523,18 +560,19 @@ async function salesControls(booking: DemoBooking, claim: boolean): Promise<Line
   return controls;
 }
 
-function customerRows(booking: DemoBooking): LineFlexComponent[] {
+function customerRows(booking: DemoBooking, language: Language): LineFlexComponent[] {
+  const t = text(language);
   const rows = [
-    row("ชื่อ", booking.name),
-    row("บริษัท", booking.company),
-    row("อยากดู", booking.interest),
-    row("วันที่สะดวก", preference(booking)),
+    row(t.name, booking.name),
+    row(t.company, booking.company),
+    row(t.interest, booking.interest),
+    row(t.preferredDay, preference(booking, language)),
   ];
   if (booking.phone) {
-    rows.push(row("โทร", booking.phone));
+    rows.push(row(t.phone, booking.phone));
   }
   if (booking.email) {
-    rows.push(row("อีเมล", booking.email));
+    rows.push(row(t.email, booking.email));
   }
   if (booking.lineDisplayName) {
     rows.push(row("LINE", booking.lineDisplayName));
@@ -542,50 +580,55 @@ function customerRows(booking: DemoBooking): LineFlexComponent[] {
   return rows;
 }
 
-/** The card a new request posts to the sales group. */
+/** The card a new request posts to the sales group, in the team's language. */
 async function newRequestCard(booking: DemoBooking): Promise<LineOutboundMessage> {
+  const language = salesLanguage();
+  const t = text(language);
   return lineFlex(
-    `คำขอเดโมใหม่ ${booking.reference} · ${booking.company}`,
+    t.newRequestAltText(booking.reference, booking.company),
     bubble(
-      header(`คำขอเดโมใหม่ · ${booking.reference}`, `🔔 ${booking.company}`),
-      customerRows(booking),
-      await salesControls(booking, true)
+      header(t.newRequestCaption(booking.reference), `🔔 ${booking.company}`),
+      customerRows(booking, language),
+      await salesControls(booking, true, t)
     )
   );
 }
 
-/** The card a customer's request for another day posts to the sales group. */
+/** The card a customer's request for another day posts to the sales group, in the team's language. */
 async function rescheduleCard(booking: DemoBooking, by: string): Promise<LineOutboundMessage> {
+  const language = salesLanguage();
+  const t = text(language);
   return lineFlex(
-    `ลูกค้าขอเลื่อนนัด ${booking.reference} · ${booking.company}`,
+    t.rescheduleAltText(booking.reference, booking.company),
     bubble(
-      header(`ขอเลื่อนนัด · ${booking.reference}`, `🔁 ${booking.company}`),
+      header(t.rescheduleCaption(booking.reference), `🔁 ${booking.company}`),
       [
-        row("ลูกค้า", by),
-        row("วันใหม่ที่สะดวก", preference(booking)),
-        ...(booking.claimedBy ? [row("ผู้ดูแล", booking.claimedBy)] : []),
+        row(t.customer, by),
+        row(t.newPreferredDay, preference(booking, language)),
+        ...(booking.claimedBy ? [row(t.handledBy, personLabel(booking.claimedBy, t))] : []),
       ],
-      await salesControls(booking, false)
+      await salesControls(booking, false, t)
     )
   );
 }
 
 /** The card that tells the customer when sales booked the demo. */
-async function appointmentCard(booking: DemoBooking, changed: boolean): Promise<LineOutboundMessage> {
-  const when = booking.scheduledAt ?? "";
-  const rows = [row("เรื่อง", booking.interest), row("เลขอ้างอิง", booking.reference)];
+async function appointmentCard(booking: DemoBooking, changed: boolean, language: Language): Promise<LineOutboundMessage> {
+  const t = text(language);
+  const when = formatDate(booking.scheduledAt ?? "", language);
+  const rows = [row(t.topic, booking.interest), row(t.reference, booking.reference)];
   if (booking.claimedBy) {
-    rows.push(row("ผู้ดูแล", booking.claimedBy));
+    rows.push(row(t.handledBy, personLabel(booking.claimedBy, t)));
   }
   return lineFlex(
-    `ทีมขายนัดเดโม ${thaiDate(when)} กดยืนยันหรือขอเลื่อนได้`,
+    t.appointmentAltText(when),
     bubble(
-      header(changed ? "เปลี่ยนวันนัดเดโม" : `นัดเดโมกับ ${settings().company.name}`, thaiDate(when)),
+      header(changed ? t.appointmentChangedCaption : t.appointmentCaption(settings().company.name), when),
       [
         {
           color: BODY,
           size: "sm",
-          text: "ทีมขายนัดเดโมตามวันเวลานี้ สะดวกไหมครับ",
+          text: t.appointmentAsk,
           type: "text",
           wrap: true,
         },
@@ -594,8 +637,8 @@ async function appointmentCard(booking: DemoBooking, changed: boolean): Promise<
       ],
       [
         {
-          action: postbackAction("ยืนยันนัด", await encode(`${ACTION_PREFIX}confirm:${booking.reference}`), {
-            displayText: "ยืนยันนัดเดโม",
+          action: postbackAction(t.accept, await encode(`${ACTION_PREFIX}confirm:${booking.reference}`), {
+            displayText: t.acceptSaid,
           }),
           color: brand(),
           height: "sm",
@@ -603,8 +646,8 @@ async function appointmentCard(booking: DemoBooking, changed: boolean): Promise<
           type: "button",
         },
         {
-          action: postbackAction("ขอเลื่อน", await encode(`${ACTION_PREFIX}reschedule:${booking.reference}`), {
-            displayText: "ขอเลื่อนนัด",
+          action: postbackAction(t.anotherDay, await encode(`${ACTION_PREFIX}reschedule:${booking.reference}`), {
+            displayText: t.anotherDaySaid,
           }),
           height: "sm",
           style: "secondary",
@@ -615,15 +658,16 @@ async function appointmentCard(booking: DemoBooking, changed: boolean): Promise<
   );
 }
 
-async function newDayPicker(booking: DemoBooking): Promise<LineOutboundMessage> {
-  return lineTemplate("เลือกวันใหม่ที่สะดวก", {
+async function newDayPicker(booking: DemoBooking, language: Language): Promise<LineOutboundMessage> {
+  const t = text(language);
+  return lineTemplate(t.newDayAltText, {
     actions: [
-      datetimePickerAction("📅 เลือกวันใหม่", await encode(`${ACTION_PREFIX}newdate:${booking.reference}`), "date", {
+      datetimePickerAction(t.pickNewDay, await encode(`${ACTION_PREFIX}newdate:${booking.reference}`), "date", {
         max: addDays(today(), PICKER_DAYS),
         min: addDays(today(), 1),
       }),
     ],
-    text: "เลือกวันใหม่ที่สะดวก แล้วทีมขายจะส่งเวลานัดมาให้ยืนยันอีกครั้งครับ",
+    text: t.newDayAsk,
     type: "buttons",
   });
 }
@@ -689,7 +733,8 @@ function parseAction(actionId: string): { reference: string; step: string } | un
 }
 
 /**
- * Answer a tap on a booking control.
+ * Answer a tap on a booking control: in the team's language in the sales
+ * group, in the customer's language in their chat.
  *
  * @returns true when the action was one of ours
  */
@@ -701,13 +746,14 @@ export async function handleBookingAction(event: ActionEvent): Promise<boolean> 
   const threadId = event.thread.id;
   const reply = (messages: LineOutboundMessage | LineOutboundMessage[]) => line.sendLineMessages(threadId, messages);
 
+  const fromSales = isSalesGroup(threadId);
   const booking = await getBooking(action.reference);
   if (!booking) {
-    await reply(lineText(`ไม่พบคำขอ ${action.reference} แล้ว อาจหมดอายุในระบบของบอท`));
+    const language = fromSales ? salesLanguage() : await customerLanguage(event.user.userId);
+    await reply(lineText(text(language).notFound(action.reference)));
     return true;
   }
 
-  const fromSales = isSalesGroup(threadId);
   const fromCustomer =
     !fromSales && booking.customerUserId !== undefined && event.user.userId === booking.customerUserId;
 
@@ -728,12 +774,13 @@ export async function handleBookingAction(event: ActionEvent): Promise<boolean> 
     console.warn(`[demo] ${action.step} for ${booking.reference} from someone other than the customer was ignored`);
     return true;
   }
+  const language = await customerLanguage(booking.customerUserId);
   if (action.step === "confirm") {
-    await confirm(booking, reply);
+    await confirm(booking, reply, language);
   } else if (action.step === "reschedule") {
-    await reply(await newDayPicker(booking));
+    await reply(await newDayPicker(booking, language));
   } else {
-    await requestNewDay(booking, event.value, reply);
+    await requestNewDay(booking, event.value, reply, language);
   }
   return true;
 }
@@ -741,18 +788,21 @@ export async function handleBookingAction(event: ActionEvent): Promise<boolean> 
 type Reply = (messages: LineOutboundMessage | LineOutboundMessage[]) => Promise<unknown>;
 
 async function claim(booking: DemoBooking, by: Author, reply: Reply): Promise<void> {
+  const t = text(salesLanguage());
   const name = personName(by);
   if (booking.claimedBy && booking.claimedBy !== name) {
-    await reply(lineText(`${booking.reference} มีคุณ${booking.claimedBy} รับเรื่องไปแล้วครับ`));
+    await reply(lineText(t.alreadyTaken(booking.reference, personLabel(booking.claimedBy, t))));
     return;
   }
   await putBooking({ ...booking, claimedBy: name });
-  await reply(lineText(`✋ คุณ${name} รับเรื่อง ${booking.reference} (${booking.company}) กด "นัดวันเดโม" ในการ์ดเพื่อส่งวันนัดให้ลูกค้า`));
+  await reply(lineText(t.taken(personLabel(name, t), booking.reference, booking.company)));
 }
 
 async function schedule(booking: DemoBooking, by: Author, value: string | undefined, reply: Reply): Promise<void> {
+  const language = salesLanguage();
+  const t = text(language);
   if (!(value && DATETIME_PATTERN.test(value) && instant(value).getTime() > Date.now())) {
-    await reply(lineText(`วันเวลานัด ${value ?? ""} ใช้ไม่ได้ เลือกวันเวลาที่ยังไม่ผ่านมาอีกครั้งครับ`));
+    await reply(lineText(t.badTime(value ?? "")));
     return;
   }
   const changed = booking.scheduledAt !== undefined;
@@ -767,31 +817,27 @@ async function schedule(booking: DemoBooking, by: Author, value: string | undefi
     await writeLead(next, { Demo_Date__c: instant(value).toISOString(), Demo_Status__c: "Scheduled" });
   } catch (error) {
     console.error(`[demo] ${booking.reference}: Lead not updated: ${errorText(error)}`);
-    await reply(
-      lineText(`บันทึกวันนัด ${booking.reference} ลง Salesforce ไม่สำเร็จ จึงยังไม่ได้แจ้งลูกค้า ลองกดนัดวันอีกครั้งครับ`)
-    );
+    await reply(lineText(t.dateNotSaved(booking.reference)));
     return;
   }
   await putBooking(next);
 
-  const when = thaiDate(value);
+  const when = formatDate(value, language);
   if (!next.customerUserId) {
-    await reply(lineText(`📅 บันทึกนัด ${booking.reference} ${when} แล้ว คำขอนี้ไม่ได้มาจาก LINE จึงต้องแจ้งลูกค้าเองครับ`));
+    await reply(lineText(t.bookedNotFromLine(booking.reference, when)));
     return;
   }
   try {
-    await line.sendLineMessages(await line.openDM(next.customerUserId), await appointmentCard(next, changed));
+    await line.sendLineMessages(
+      await line.openDM(next.customerUserId),
+      await appointmentCard(next, changed, await customerLanguage(next.customerUserId))
+    );
   } catch (error) {
     console.error(`[demo] ${booking.reference}: customer not told: ${errorText(error)}`);
-    await reply(
-      lineText(
-        `📅 บันทึกนัด ${booking.reference} ${when} ใน Salesforce แล้ว แต่ส่งข้อความหาลูกค้าใน LINE ไม่สำเร็จ ` +
-          "รบกวนแจ้งลูกค้าทางโทรศัพท์หรืออีเมลครับ"
-      )
-    );
+    await reply(lineText(t.customerNotTold(booking.reference, when)));
     return;
   }
-  await reply(lineText(`📅 นัด ${booking.reference} (${booking.company}) ${when} แล้ว ส่งให้ลูกค้ากดยืนยันใน LINE แล้วครับ`));
+  await reply(lineText(t.booked(booking.reference, booking.company, when)));
 }
 
 /** Push an update to the sales group; a failure only costs the group a line. */
@@ -807,33 +853,41 @@ async function tellSales(booking: DemoBooking, messages: LineOutboundMessage | L
   }
 }
 
-async function confirm(booking: DemoBooking, reply: Reply): Promise<void> {
+async function confirm(booking: DemoBooking, reply: Reply, language: Language): Promise<void> {
+  const t = text(language);
   if (booking.status === "Confirmed") {
-    await reply(lineText("ยืนยันนัดนี้ไว้แล้วครับ แล้วพบกันครับ"));
+    await reply(lineText(t.alreadyConfirmed));
     return;
   }
   if (!(booking.status === "Scheduled" && booking.scheduledAt)) {
-    await reply(lineText("นัดนี้กำลังรอทีมขายส่งวันเวลาใหม่ครับ ได้แล้วจะแจ้งในแชตนี้"));
+    await reply(lineText(t.awaitingNewTime));
     return;
   }
   const next: DemoBooking = { ...booking, status: "Confirmed" };
   await putBooking(next);
-  const when = thaiDate(booking.scheduledAt);
-  await reply(lineText(`ยืนยันนัดเดโม ${when} เรียบร้อยครับ ทีมขายจะติดต่อไปก่อนถึงวันนัด`));
+  await reply(lineText(t.confirmed(formatDate(booking.scheduledAt, language))));
 
+  const sales = text(salesLanguage());
   let leadNote = "";
   try {
     await writeLead(next, { Demo_Status__c: "Confirmed" });
   } catch (error) {
     console.error(`[demo] ${booking.reference}: Lead not updated: ${errorText(error)}`);
-    leadNote = " (อัปเดตสถานะใน Salesforce ไม่สำเร็จ รบกวนแก้ใน Lead เอง)";
+    leadNote = sales.statusNotSaved;
   }
-  await tellSales(next, lineText(`✅ ลูกค้ายืนยันนัด ${booking.reference} (${booking.company}) ${when}${leadNote}`));
+  const when = formatDate(booking.scheduledAt, salesLanguage());
+  await tellSales(next, lineText(`${sales.customerConfirmed(booking.reference, booking.company, when)}${leadNote}`));
 }
 
-async function requestNewDay(booking: DemoBooking, value: string | undefined, reply: Reply): Promise<void> {
+async function requestNewDay(
+  booking: DemoBooking,
+  value: string | undefined,
+  reply: Reply,
+  language: Language
+): Promise<void> {
+  const t = text(language);
   if (!(value && isBookableDay(value))) {
-    await reply(lineText("วันที่นี้เลือกไม่ได้ครับ ลองกด \"ขอเลื่อน\" แล้วเลือกวันใหม่อีกครั้ง"));
+    await reply(lineText(t.newDayNotBookable));
     return;
   }
   const next: DemoBooking = {
@@ -844,7 +898,7 @@ async function requestNewDay(booking: DemoBooking, value: string | undefined, re
     status: "Reschedule Requested",
   };
   await putBooking(next);
-  await reply(lineText(`ส่งคำขอเลื่อนเป็น ${thaiDate(value)} ให้ทีมขายแล้วครับ ทีมขายจะส่งเวลานัดใหม่มาในแชตนี้`));
+  await reply(lineText(t.newDayRequested(formatDate(value, language))));
 
   try {
     await writeLead(next, { Demo_Preferred_Date__c: value, Demo_Status__c: "Reschedule Requested" });
@@ -855,9 +909,9 @@ async function requestNewDay(booking: DemoBooking, value: string | undefined, re
 }
 
 /**
- * Answer a tap on the customer's form or summary: either a card or notice to
- * reply with, or a sentence to hand the agent as if the customer had typed
- * it.
+ * Answer a tap on the customer's form or summary, in the customer's
+ * language: either a card or notice to reply with, or a sentence to hand the
+ * agent as if the customer had typed it.
  *
  * The form's first two steps are answered with the next card; the last hands
  * the agent all three choices at once. Only the newest summary can be
@@ -869,8 +923,10 @@ export async function formTap(
   actionId: string,
   value: string | undefined
 ): Promise<{ reply: LineOutboundMessage } | { text: string }> {
-  const notice = (text: string) => ({ reply: lineText(text) });
-  const expired = notice("การ์ดนี้หมดเวลาแล้วครับ พิมพ์ \"ขอนัดเดโม\" เพื่อเริ่มใหม่ได้เลย");
+  const language = await customerLanguage(userId);
+  const t = text(language);
+  const notice = (words: string) => ({ reply: lineText(words) });
+  const expired = notice(t.formExpired);
   const match = /^demo-form:(topic|date|slot|confirm|edit|cancel)(?::([0-9a-f]{8}))?$/.exec(actionId);
   if (!(match && value)) {
     return expired;
@@ -889,38 +945,38 @@ export async function formTap(
       }
       const next = { ...form, topic: value };
       await state.set(wizardKey(userId), next, WIZARD_TTL_MS);
-      return { reply: await dateCard(next) };
+      return { reply: await dateCard(next, language) };
     }
     if (step === "date") {
       if (!(value === NO_DATE || isBookableDay(value))) {
-        return notice("วันที่นี้เลือกไม่ได้ครับ เลือกวันตั้งแต่พรุ่งนี้เป็นต้นไปในการ์ดด้านบนได้เลย");
+        return notice(t.dayNotBookable);
       }
       const next = { ...form, date: value };
       await state.set(wizardKey(userId), next, WIZARD_TTL_MS);
-      return { reply: await slotCard(next) };
+      return { reply: await slotCard(next, language) };
     }
     if (!slots()[value]) {
       return expired;
     }
     const done = { ...form, slot: value };
     await state.set(wizardKey(userId), done, WIZARD_TTL_MS);
-    return { text: formSentence(done) };
+    return { text: formSentence(done, language) };
   }
 
   const summary = await state.get<PendingSummary>(summaryKey(userId));
   if (!(summary && summary.id === value)) {
-    return notice("สรุปนี้ใช้ไม่ได้แล้วครับ อาจบันทึกไปแล้วหรือมีสรุปที่ใหม่กว่า ถ้าต้องการนัดใหม่พิมพ์ \"ขอนัดเดโม\" ได้เลย");
+    return notice(t.summaryStale);
   }
   if (summary.confirmedAt) {
-    return notice("กำลังบันทึกคำขอนี้อยู่ครับ รอสักครู่");
+    return notice(t.summarySaving);
   }
   if (step === "confirm") {
     await state.set<PendingSummary>(summaryKey(userId), { ...summary, confirmedAt: new Date().toISOString() }, SUMMARY_TTL_MS);
-    return { text: "ยืนยันข้อมูลถูกต้อง บันทึกคำขอได้เลย" };
+    return { text: t.confirmToAgent };
   }
   if (step === "cancel") {
     await state.delete(summaryKey(userId));
-    return { text: "ยกเลิกการขอนัดเดโม" };
+    return { text: t.cancelSaid };
   }
-  return { text: "ขอแก้ไขข้อมูล" };
+  return { text: t.editSaid };
 }

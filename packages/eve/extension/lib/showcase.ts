@@ -7,6 +7,11 @@
  * produces on its own — date pickers, templates, stickers — so every feature
  * can be demonstrated on demand. `!help` lists them all.
  *
+ * The samples are in English, whatever language the customer writes in: they
+ * show what LINE can render, not what the company says. Only the mount's own
+ * content they reuse (`!flex` shows an info card, `!location` the mount's
+ * location) comes from the mount, in its English version when it has one.
+ *
  * Only what LINE itself can show is here: no samples of controls the adapter
  * has to fake, such as select menus or input fields. Quick replies, the
  * loading animation, and the clipboard action work in the LINE mobile apps
@@ -40,6 +45,7 @@ import {
   withSender,
 } from "@mintelligence/chat-adapter-line";
 import type { ActionEvent, CardElement, Message, Thread } from "chat";
+import { infoCards } from "./cards";
 import { settings } from "./settings";
 
 /** The mount's `showcase` media. Only read once a command runs, which needs it set. */
@@ -60,7 +66,7 @@ const ACTION_PREFIX = "showcase:";
 type Send = (line: LineAdapter, thread: Thread, message: Message) => Promise<void>;
 
 interface Command {
-  /** Short Thai description shown in the `!help` menu. */
+  /** Short description shown in the `!help` menu. */
   label: string;
   run: Send;
 }
@@ -102,37 +108,37 @@ const asActionChild = (element: object): ActionChild => element as ActionChild;
 /** Built when the command runs, because it reads the mounted showcase media. */
 const card = (): CardElement => ({
   children: [
-    { content: "การ์ดของ Chat SDK ที่ adapter แปลงเป็น Flex Message", type: "text" },
-    { content: "ข้อความตัวหนา", style: "bold", type: "text" },
-    { content: "ข้อความสีจาง (muted)", style: "muted", type: "text" },
+    { content: "A Chat SDK card, which the adapter turns into a Flex Message", type: "text" },
+    { content: "Bold text", style: "bold", type: "text" },
+    { content: "Muted text", style: "muted", type: "text" },
     {
       children: [
-        { label: "บริการ", type: "field", value: "Salesforce, NetSuite" },
-        { label: "ช่องทาง", type: "field", value: "LINE, Facebook" },
-        { label: "ทีม", type: "field", value: "Consulting และ Implementation" },
+        { label: "Services", type: "field", value: "Salesforce, NetSuite" },
+        { label: "Channels", type: "field", value: "LINE, Facebook" },
+        { label: "Team", type: "field", value: "Consulting and Implementation" },
       ],
       type: "fields",
     },
     { type: "divider" },
-    { label: "ลิงก์ในเนื้อการ์ด", type: "link", url: website() },
+    { label: "A link in the card body", type: "link", url: website() },
     {
       children: [
-        { id: `${ACTION_PREFIX}card-primary`, label: "ปุ่มหลัก", style: "primary", type: "button" },
-        { id: `${ACTION_PREFIX}card-default`, label: "ปุ่มปกติ", type: "button" },
-        { label: "เปิดเว็บไซต์", type: "link-button", url: website() },
+        { id: `${ACTION_PREFIX}card-primary`, label: "Primary", style: "primary", type: "button" },
+        { id: `${ACTION_PREFIX}card-default`, label: "Default", type: "button" },
+        { label: "Open website", type: "link-button", url: website() },
       ],
       type: "actions",
     },
   ],
   imageUrl: media().photoUrl,
-  subtitle: "หัวข้อรอง รูปหัวการ์ด ข้อความ แถวข้อมูล เส้นคั่น ลิงก์ และปุ่ม",
-  title: "การ์ดครบเครื่อง",
+  subtitle: "Subtitle, header image, text, fields, divider, link and buttons",
+  title: "Everything in one card",
   type: "card",
 });
 
 const BUTTONS: CardElement = {
   children: [
-    { content: "ปุ่ม 3 สี: primary, default และ danger", type: "text" },
+    { content: "Three button styles: primary, default and danger", type: "text" },
     {
       children: [
         { id: `${ACTION_PREFIX}style-primary`, label: "primary", style: "primary", type: "button" },
@@ -142,43 +148,43 @@ const BUTTONS: CardElement = {
       type: "actions",
     },
   ],
-  title: "สีของปุ่ม",
+  title: "Button styles",
   type: "card",
 };
 
 const datePickerCard = (): CardElement => ({
   children: [
-    { content: "กดปุ่มด้านล่างเพื่อเปิดปฏิทินของ LINE แล้วเลือกวันที่", type: "text" },
+    { content: "Tap the button below to open LINE's calendar and pick a date", type: "text" },
     {
       children: [
         asActionChild({
           id: `${ACTION_PREFIX}date`,
           initialValue: today(),
-          label: "เลือกวันที่",
+          label: "Pick a date",
           type: "date_input",
         }),
       ],
       type: "actions",
     },
   ],
-  title: "ปฏิทินเลือกวันที่ (date picker)",
+  title: "Date picker",
   type: "card",
 });
 
 const TABLE_CARD: CardElement = {
   children: [
-    { content: "ตารางใน Chat SDK card", type: "text" },
+    { content: "A table in a Chat SDK card", type: "text" },
     {
-      headers: ["รูปแบบ", "เหมาะกับ"],
+      headers: ["Model", "Best for"],
       rows: [
-        ["Strategic consulting", "วางแผน Digital Transformation"],
-        ["Implementation", "ติดตั้งและปรับแต่งระบบ"],
-        ["Managed services", "ดูแลระบบหลังส่งมอบ"],
+        ["Strategic consulting", "Planning a Digital Transformation"],
+        ["Implementation", "Setting up and tailoring systems"],
+        ["Managed services", "Looking after systems after go-live"],
       ],
       type: "table",
     },
   ],
-  title: "ตารางในการ์ด",
+  title: "Table in a card",
   type: "card",
 };
 
@@ -193,8 +199,8 @@ async function pickerTemplate(
 ): Promise<LineOutboundMessage> {
   const data = await encodePostbackData(`${ACTION_PREFIX}${mode}`, undefined, null);
   return lineTemplate(title, {
-    actions: [datetimePickerAction(mode === "time" ? "เลือกเวลา" : "เลือกวันและเวลา", data, mode)],
-    text: mode === "time" ? "กดปุ่มเพื่อเลือกเวลา" : "กดปุ่มเพื่อเลือกวันและเวลา",
+    actions: [datetimePickerAction(mode === "time" ? "Pick a time" : "Pick a date and time", data, mode)],
+    text: mode === "time" ? "Tap the button to pick a time" : "Tap the button to pick a date and time",
     title,
     type: "buttons",
   });
@@ -204,62 +210,65 @@ async function quickReplies(): Promise<LineOutboundMessage> {
   const date = await encodePostbackData(`${ACTION_PREFIX}date`, undefined, null);
   const time = await encodePostbackData(`${ACTION_PREFIX}time`, undefined, null);
   return withQuickReplies(
-    lineText("ปุ่มลัดเหนือช่องพิมพ์ทำได้หลายแบบ ลองกดดูทีละปุ่ม (ปุ่มแรกมีไอคอน)"),
+    lineText("Quick replies above the keyboard come in many kinds. Try them one by one (the first has an icon)."),
     [
-      quickReplyItem(postbackAction("ส่ง postback", `${ACTION_PREFIX}chip`, { displayText: "กดปุ่ม postback" }), media().iconUrl),
-      quickReplyItem(messageAction("ส่งข้อความ", "ข้อความจากปุ่มลัด")),
-      quickReplyItem(uriAction("เปิดเว็บไซต์", website())),
-      quickReplyItem(datetimePickerAction("เลือกวันที่", date, "date")),
-      quickReplyItem(datetimePickerAction("เลือกเวลา", time, "time")),
-      quickReplyItem(cameraAction("เปิดกล้อง")),
-      quickReplyItem(cameraRollAction("เลือกรูป")),
-      quickReplyItem(locationAction("ส่งตำแหน่ง")),
-      quickReplyItem(clipboardAction("คัดลอกอีเมล", contactEmail())),
+      quickReplyItem(
+        postbackAction("Send a postback", `${ACTION_PREFIX}chip`, { displayText: "Tapped the postback chip" }),
+        media().iconUrl
+      ),
+      quickReplyItem(messageAction("Send a message", "A message from a quick reply")),
+      quickReplyItem(uriAction("Open website", website())),
+      quickReplyItem(datetimePickerAction("Pick a date", date, "date")),
+      quickReplyItem(datetimePickerAction("Pick a time", time, "time")),
+      quickReplyItem(cameraAction("Open camera")),
+      quickReplyItem(cameraRollAction("Pick a photo")),
+      quickReplyItem(locationAction("Send location")),
+      quickReplyItem(clipboardAction("Copy email", contactEmail())),
     ]
   );
 }
 
 const templateButtons = (): LineOutboundMessage =>
-  lineTemplate("ตัวอย่าง template แบบปุ่ม", {
+  lineTemplate("Buttons template sample", {
   actions: [
-    postbackAction("ส่ง postback", `${ACTION_PREFIX}template`, { displayText: "กดปุ่มใน template" }),
-    messageAction("ส่งข้อความ", "ข้อความจาก template"),
-    uriAction("เปิดเว็บไซต์", website()),
+    postbackAction("Send a postback", `${ACTION_PREFIX}template`, { displayText: "Tapped a template button" }),
+    messageAction("Send a message", "A message from a template"),
+    uriAction("Open website", website()),
   ],
-  text: "มีรูป หัวข้อ ข้อความ และปุ่มได้สูงสุด 4 ปุ่ม",
+  text: "An image, a title, text and up to 4 buttons",
   thumbnailImageUrl: media().photoUrl,
-  title: "Template แบบปุ่ม",
+  title: "Buttons template",
   type: "buttons",
 });
 
 const templateConfirm = (): LineOutboundMessage =>
-  lineTemplate("ตัวอย่าง template แบบยืนยัน", {
+  lineTemplate("Confirm template sample", {
   actions: [
-    postbackAction("ยืนยัน", `${ACTION_PREFIX}confirm-yes`, { displayText: "ยืนยัน" }),
-    postbackAction("ยกเลิก", `${ACTION_PREFIX}confirm-no`, { displayText: "ยกเลิก" }),
+    postbackAction("Confirm", `${ACTION_PREFIX}confirm-yes`, { displayText: "Confirm" }),
+    postbackAction("Cancel", `${ACTION_PREFIX}confirm-no`, { displayText: "Cancel" }),
   ],
-  text: "ต้องการนัดเดโมกับทีมขายใช่ไหม (ตัวอย่างเท่านั้น ไม่มีการบันทึก)",
+  text: "Book a demo with the sales team? (A sample only: nothing is saved.)",
   type: "confirm",
 });
 
 const templateCarousel = (): LineOutboundMessage =>
-  lineTemplate("ตัวอย่าง template แบบเลื่อน", {
+  lineTemplate("Carousel template sample", {
   columns: [
     {
       actions: [
-        postbackAction("สนใจ", `${ACTION_PREFIX}carousel`, { displayText: "สนใจ Sales solution" }),
-        uriAction("ดูบนเว็บไซต์", website()),
+        postbackAction("Interested", `${ACTION_PREFIX}carousel`, { displayText: "Interested in Sales solution" }),
+        uriAction("View on website", website()),
       ],
-      text: "วาง CRM ให้ทีมขายปิดดีลเร็วขึ้น",
+      text: "CRM that helps sales teams close deals faster",
       thumbnailImageUrl: media().secondPhotoUrl,
       title: "Sales solution",
     },
     {
       actions: [
-        postbackAction("สนใจ", `${ACTION_PREFIX}carousel`, { displayText: "สนใจ Service solution" }),
-        uriAction("ดูบนเว็บไซต์", website()),
+        postbackAction("Interested", `${ACTION_PREFIX}carousel`, { displayText: "Interested in Service solution" }),
+        uriAction("View on website", website()),
       ],
-      text: "งานบริการลูกค้าครบทุก touchpoint",
+      text: "Customer service across every touchpoint",
       thumbnailImageUrl: media().photoUrl,
       title: "Service solution",
     },
@@ -268,11 +277,11 @@ const templateCarousel = (): LineOutboundMessage =>
 });
 
 const imageCarousel = (): LineOutboundMessage =>
-  lineTemplate("ตัวอย่าง image carousel", {
+  lineTemplate("Image carousel sample", {
   columns: [
-    { action: uriAction("เปิดเว็บไซต์", website()), imageUrl: media().secondPhotoUrl },
+    { action: uriAction("Open website", website()), imageUrl: media().secondPhotoUrl },
     {
-      action: postbackAction("กดรูปนี้", `${ACTION_PREFIX}image`, { displayText: "กดรูปที่ 2" }),
+      action: postbackAction("Tap image", `${ACTION_PREFIX}image`, { displayText: "Tapped image 2" }),
       imageUrl: media().photoUrl,
     },
   ],
@@ -281,7 +290,7 @@ const imageCarousel = (): LineOutboundMessage =>
 
 /** LINE emoji from LINE's own emoji list (product 5ac1bfd5040ab15980c9b435). */
 function emojiText(): LineOutboundMessage {
-  const text = "ข้อความนี้มีอีโมจิของ LINE $ และ $ อยู่ในประโยค";
+  const text = "This message has LINE emoji $ and $ in the middle of a sentence";
   const first = text.indexOf("$");
   const second = text.indexOf("$", first + 1);
   return lineText(text, {
@@ -297,50 +306,51 @@ function emojiText(): LineOutboundMessage {
 // ---------------------------------------------------------------------------
 
 /** Several headings, which the adapter renders as a Flex card. Built from the mount's topics and contact. */
-const mdHeadings = (): string => `## หัวข้อเดโม
+const mdHeadings = (): string => `## Demo topics
 ${settings()
   .demo.topics.map((topic) => `- **${topic}**`)
   .join("\n")}
 
-## ติดต่อเรา
-- เว็บไซต์ [${new URL(website()).host}](${website()})
-- อีเมล ${contactEmail()}`;
+## Contact us
+- Website [${new URL(website()).host}](${website()})
+- Email ${contactEmail()}`;
 
-const MD_TABLE = `| รูปแบบ | ทำอะไร | เหมาะกับ |
+const MD_TABLE = `| Model | What it does | Best for |
 | --- | --- | --- |
-| Strategic consulting | วางแผน | เริ่มต้นโครงการ |
-| Implementation | ติดตั้งและปรับแต่ง | มีแผนแล้ว |
-| Managed services | ดูแลต่อเนื่อง | หลังส่งมอบ |`;
+| Strategic consulting | Planning | Starting a project |
+| Implementation | Setup and tailoring | A plan in hand |
+| Managed services | Ongoing care | After go-live |`;
 
-const MD_WIDE_TABLE = `| ลูกค้า | อุตสาหกรรม | Sales | Service | Marketing |
+const MD_WIDE_TABLE = `| Customer | Industry | Sales | Service | Marketing |
 | --- | --- | --- | --- | --- |
-| ธนาคารเกียรตินาคินภัทร | ธนาคาร | – | ✓ | ✓ |
-| ธนาคารไทยพาณิชย์ | ธนาคาร | ✓ | ✓ | ✓ |
-| Sompo | ประกันภัย | – | ✓ | – |`;
+| Kiatnakin Phatra Bank | Banking | – | ✓ | ✓ |
+| Siam Commercial Bank | Banking | ✓ | ✓ | ✓ |
+| Sompo | Insurance | – | ✓ | – |`;
 
-const MD_CODE = `## ตัวอย่างโค้ด
-สร้าง adapter แล้วส่งข้อความ:
+const MD_CODE = `## Code sample
+Create an adapter, then send a message:
 
 \`\`\`ts
 const line = createLineAdapter();
-await line.sendLineMessages(threadId, lineText("สวัสดีครับ"));
+await line.sendLineMessages(threadId, lineText("Hello"));
 \`\`\``;
 
-const MD_QUOTE = `## ตัวตนของบริษัท
+const MD_QUOTE = `## Who we are
 > Your business partner to help drive revenue growth
 
-## หมายเหตุ
-ข้อความที่ขึ้นต้นด้วย > จะมีแถบสีเขียวด้านซ้าย`;
+## Note
+A line that starts with > gets a green bar on its left`;
 
-/** About 6,000 characters of Thai, more than one LINE text message can hold. */
+/** About 6,000 characters, more than one LINE text message can hold. */
 function longText(): string {
   const sentence =
-    "ภาษาไทยไม่เว้นวรรคระหว่างคำ adapter จึงใช้ Intl.Segmenter หาจุดตัดที่ไม่ทำให้คำหรือสระวรรณยุกต์ขาด ";
+    "LINE takes at most 5,000 characters in one text message, so the adapter splits a longer answer into " +
+    "several messages, at a word boundary rather than in the middle of a word. ";
   const paragraphs: string[] = [];
   for (let i = 1; paragraphs.join("\n\n").length < 6000; i++) {
-    paragraphs.push(`ย่อหน้าที่ ${i}: ${sentence.repeat(3)}`);
+    paragraphs.push(`Paragraph ${i}: ${sentence.repeat(3)}`);
   }
-  return `ข้อความนี้ยาวเกิน 5,000 ตัวอักษร จึงถูกแบ่งส่งเป็นหลายข้อความ\n\n${paragraphs.join("\n\n")}`;
+  return `This message is longer than 5,000 characters, so it is sent as several messages.\n\n${paragraphs.join("\n\n")}`;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -350,37 +360,40 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // ---------------------------------------------------------------------------
 
 const COMMANDS: Record<string, Command> = {
-  card: { label: "การ์ดครบเครื่อง", run: (line, thread) => sendCard(line, thread, card()) },
-  buttons: { label: "สีของปุ่ม", run: (line, thread) => sendCard(line, thread, BUTTONS) },
-  date_picker: { label: "ปฏิทินเลือกวันที่", run: (line, thread) => sendCard(line, thread, datePickerCard()) },
+  card: { label: "Everything in one card", run: (line, thread) => sendCard(line, thread, card()) },
+  buttons: { label: "Button styles", run: (line, thread) => sendCard(line, thread, BUTTONS) },
+  date_picker: { label: "Date picker", run: (line, thread) => sendCard(line, thread, datePickerCard()) },
   time_picker: {
-    label: "เลือกเวลา",
-    run: async (line, thread) => sendMessages(line, thread, await pickerTemplate("time", "เลือกเวลา")),
+    label: "Time picker",
+    run: async (line, thread) => sendMessages(line, thread, await pickerTemplate("time", "Pick a time")),
   },
   datetime_picker: {
-    label: "เลือกวันและเวลา",
-    run: async (line, thread) => sendMessages(line, thread, await pickerTemplate("datetime", "เลือกวันและเวลา")),
+    label: "Date and time picker",
+    run: async (line, thread) => sendMessages(line, thread, await pickerTemplate("datetime", "Pick a date and time")),
   },
-  table_card: { label: "ตารางในการ์ด", run: (line, thread) => sendCard(line, thread, TABLE_CARD) },
+  table_card: { label: "Table in a card", run: (line, thread) => sendCard(line, thread, TABLE_CARD) },
   quickreply: {
-    label: "ปุ่มลัดทุกแบบ (มือถือ)",
+    label: "Every quick reply (mobile)",
     run: async (line, thread) => sendMessages(line, thread, await quickReplies()),
   },
   flex: {
-    label: "Flex แบบเลื่อน (carousel)",
+    label: "Flex carousel",
     run: (line, thread) => {
-      const card = settings().cards.info.services ?? Object.values(settings().cards.info)[0];
-      return sendMessages(line, thread, card ?? lineText("ยังไม่มีการ์ดข้อมูลให้แสดงครับ"));
+      // The mount's own info card: one with an English version first.
+      const english = settings().cards.en?.info ?? {};
+      const any = infoCards("en");
+      const card = english.services ?? Object.values(english)[0] ?? any.services ?? Object.values(any)[0];
+      return sendMessages(line, thread, card ?? lineText("There is no info card to show yet."));
     },
   },
-  template: { label: "Template แบบปุ่ม", run: (line, thread) => sendMessages(line, thread, templateButtons()) },
-  confirm: { label: "Template แบบยืนยัน", run: (line, thread) => sendMessages(line, thread, templateConfirm()) },
-  carousel: { label: "Template แบบเลื่อน", run: (line, thread) => sendMessages(line, thread, templateCarousel()) },
-  image_carousel: { label: "รูปแบบเลื่อน", run: (line, thread) => sendMessages(line, thread, imageCarousel()) },
-  sticker: { label: "สติกเกอร์", run: (line, thread) => sendMessages(line, thread, lineSticker("446", "1988")) },
-  image: { label: "รูปภาพ", run: (line, thread) => sendMessages(line, thread, lineImage(media().photoUrl)) },
+  template: { label: "Buttons template", run: (line, thread) => sendMessages(line, thread, templateButtons()) },
+  confirm: { label: "Confirm template", run: (line, thread) => sendMessages(line, thread, templateConfirm()) },
+  carousel: { label: "Carousel template", run: (line, thread) => sendMessages(line, thread, templateCarousel()) },
+  image_carousel: { label: "Image carousel", run: (line, thread) => sendMessages(line, thread, imageCarousel()) },
+  sticker: { label: "Sticker", run: (line, thread) => sendMessages(line, thread, lineSticker("446", "1988")) },
+  image: { label: "Image", run: (line, thread) => sendMessages(line, thread, lineImage(media().photoUrl)) },
   location: {
-    label: "หมุดแผนที่",
+    label: "Map pin",
     run: (line, thread) =>
       sendMessages(
         line,
@@ -388,55 +401,59 @@ const COMMANDS: Record<string, Command> = {
         media().location
       ),
   },
-  emoji: { label: "อีโมจิของ LINE", run: (line, thread) => sendMessages(line, thread, emojiText()) },
+  emoji: { label: "LINE emoji", run: (line, thread) => sendMessages(line, thread, emojiText()) },
   sender: {
-    label: "เปลี่ยนชื่อและรูปผู้ส่ง",
+    label: "Another sender name and icon",
     run: (line, thread) =>
       sendMessages(
         line,
         thread,
-        withSender(lineText("ข้อความนี้ส่งในชื่อและรูปผู้ส่งที่ต่างจากบัญชี"), {
+        withSender(lineText("This message is sent with a different name and icon from the account's own"), {
           iconUrl: media().iconUrl,
-          name: "ทีมขาย (ตัวอย่าง)",
+          name: "Sales team (sample)",
         })
       ),
   },
   quote: {
-    label: "ตอบแบบอ้างข้อความ",
+    label: "Reply quoting your message",
     run: async (line, thread, message) => {
-      await line.reply(thread.id, message.id, "ข้อความนี้ตอบโดยอ้างข้อความของคุณด้านบน");
+      await line.reply(thread.id, message.id, "This reply quotes your message above");
     },
   },
-  markdown: { label: "คำตอบหลายหัวข้อเป็นการ์ด", run: (line, thread) => sendMarkdown(line, thread, mdHeadings()) },
-  table: { label: "ตารางจาก Markdown", run: (line, thread) => sendMarkdown(line, thread, MD_TABLE) },
-  wide_table: { label: "ตารางกว้างเกิน 4 คอลัมน์", run: (line, thread) => sendMarkdown(line, thread, MD_WIDE_TABLE) },
-  code: { label: "กล่องโค้ด", run: (line, thread) => sendMarkdown(line, thread, MD_CODE) },
-  blockquote: { label: "ข้อความอ้างอิง (quote)", run: (line, thread) => sendMarkdown(line, thread, MD_QUOTE) },
-  long: { label: "ข้อความยาวที่ถูกแบ่งส่ง", run: (line, thread) => sendMarkdown(line, thread, longText()) },
+  markdown: { label: "Answer with headings, as a card", run: (line, thread) => sendMarkdown(line, thread, mdHeadings()) },
+  table: { label: "Markdown table", run: (line, thread) => sendMarkdown(line, thread, MD_TABLE) },
+  wide_table: { label: "Table wider than 4 columns", run: (line, thread) => sendMarkdown(line, thread, MD_WIDE_TABLE) },
+  code: { label: "Code block", run: (line, thread) => sendMarkdown(line, thread, MD_CODE) },
+  blockquote: { label: "Blockquote", run: (line, thread) => sendMarkdown(line, thread, MD_QUOTE) },
+  long: { label: "Long text, split up", run: (line, thread) => sendMarkdown(line, thread, longText()) },
   loading: {
-    label: "จุดโหลดระหว่างรอ (มือถือ)",
+    label: "Loading animation (mobile)",
     run: async (line, thread) => {
       await line.startTyping(thread.id);
       await sleep(5000);
-      await sendMessages(line, thread, lineText("นี่คือจุดโหลด (loading animation) ที่ขึ้นระหว่างบอทกำลังคิด"));
+      await sendMessages(
+        line,
+        thread,
+        lineText("That was the loading animation, shown while the bot is thinking")
+      );
     },
   },
 };
 
 /** Menu sections, in order. Every command appears in exactly one. */
 const MENU: { commands: string[]; title: string }[] = [
-  { commands: ["card", "buttons", "table_card"], title: "การ์ด" },
+  { commands: ["card", "buttons", "table_card"], title: "Cards" },
   {
     commands: ["date_picker", "time_picker", "datetime_picker", "quickreply"],
-    title: "ปฏิทินและปุ่มลัด",
+    title: "Pickers and quick replies",
   },
   {
     commands: ["flex", "template", "confirm", "carousel", "image_carousel", "sticker", "image", "location"],
-    title: "ข้อความ LINE แบบต่าง ๆ",
+    title: "LINE message types",
   },
   {
     commands: ["markdown", "table", "wide_table", "code", "blockquote", "long", "emoji", "sender", "quote", "loading"],
-    title: "คำตอบและอื่น ๆ",
+    title: "Answers and more",
   },
 ];
 
@@ -452,7 +469,7 @@ function menuBubble(title: string, commands: string[]): LineFlexBubble {
     header: {
       backgroundColor: brand(),
       contents: [
-        { color: "#FFFFFFB3", size: "xxs", text: "พิมพ์ !ชื่อคำสั่ง หรือกดปุ่ม", type: "text" },
+        { color: "#FFFFFFB3", size: "xxs", text: "Type !command or tap a button", type: "text" },
         { color: "#FFFFFF", size: "lg", text: title, type: "text", weight: "bold", wrap: true },
       ],
       layout: "vertical",
@@ -465,7 +482,7 @@ function menuBubble(title: string, commands: string[]): LineFlexBubble {
 }
 
 const help = (): LineOutboundMessage =>
-  lineFlex("คำสั่งโชว์ฟีเจอร์ พิมพ์ !help เพื่อดูอีกครั้ง", {
+  lineFlex("Showcase commands. Type !help to see them again", {
   contents: MENU.map((section) => menuBubble(section.title, section.commands)),
   type: "carousel",
 });
@@ -492,22 +509,22 @@ export async function runShowcaseCommand(
       await command.run(line, thread, message);
     } else {
       const intro =
-        name === "help" || name === "demo" ? null : lineText(`ไม่รู้จักคำสั่ง !${name} ลองเลือกจากเมนูนี้ครับ`);
+        name === "help" || name === "demo" ? null : lineText(`Unknown command !${name}. Pick one from this menu.`);
       await sendMessages(line, thread, intro ? [intro, help()] : help());
     }
   } catch (error) {
     // One broken sample must not take the others down, nor reach the model.
     console.error(`[showcase] !${name} failed`, error);
-    await sendMessages(line, thread, lineText(`ส่งตัวอย่าง !${name} ไม่สำเร็จ ดูรายละเอียดใน log ของบอท`));
+    await sendMessages(line, thread, lineText(`Couldn't send the !${name} sample. See the bot's log for details.`));
   }
   return true;
 }
 
 /** What each showcase action reports back, by action ID. */
 const ACTION_REPLIES: Record<string, (value: string | undefined) => string> = {
-  [`${ACTION_PREFIX}date`]: (value) => `ได้วันที่ ${value ?? "-"} จากปฏิทิน`,
-  [`${ACTION_PREFIX}time`]: (value) => `ได้เวลา ${value ?? "-"}`,
-  [`${ACTION_PREFIX}datetime`]: (value) => `ได้วันและเวลา ${value?.replace("T", " ") ?? "-"}`,
+  [`${ACTION_PREFIX}date`]: (value) => `Got the date ${value ?? "-"} from the calendar`,
+  [`${ACTION_PREFIX}time`]: (value) => `Got the time ${value ?? "-"}`,
+  [`${ACTION_PREFIX}datetime`]: (value) => `Got the date and time ${value?.replace("T", " ") ?? "-"}`,
 };
 
 /**
@@ -522,7 +539,7 @@ export async function handleShowcaseAction(line: LineAdapter, event: ActionEvent
   const reply = ACTION_REPLIES[event.actionId];
   const text = reply
     ? reply(event.value)
-    : `บอทได้รับการกดปุ่ม (action ${event.actionId.slice(ACTION_PREFIX.length)})`;
+    : `The bot received a tap (action ${event.actionId.slice(ACTION_PREFIX.length)})`;
   await line.sendLineMessages(event.thread.id, lineText(text));
   return true;
 }

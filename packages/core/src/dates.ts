@@ -3,6 +3,8 @@
  * a zone; bookings run on Bangkok time.
  */
 
+import type { Language } from "./language.js";
+
 export const TIME_ZONE = "Asia/Bangkok";
 
 /** How far ahead the customer and sales can pick a day. */
@@ -59,6 +61,28 @@ const TIME_FORMAT = new Intl.DateTimeFormat("th-TH", {
 export function thaiDate(value: string): string {
   const day = DAY_FORMAT.format(instant(value));
   return DATETIME_PATTERN.test(value) ? `${day} ${TIME_FORMAT.format(instant(value))} น.` : day;
+}
+
+const ENGLISH_DAY_FORMAT = new Intl.DateTimeFormat("en-US", {
+  day: "numeric",
+  month: "short",
+  timeZone: TIME_ZONE,
+  weekday: "short",
+  year: "numeric",
+});
+
+/** "Fri 20 Nov 2026" for a day, plus ", 10:00" when there is a time. */
+export function englishDate(value: string): string {
+  const parts = Object.fromEntries(
+    ENGLISH_DAY_FORMAT.formatToParts(instant(value)).map((part) => [part.type, part.value])
+  );
+  const day = `${parts.weekday} ${parts.day} ${parts.month} ${parts.year}`;
+  return DATETIME_PATTERN.test(value) ? `${day}, ${TIME_FORMAT.format(instant(value))}` : day;
+}
+
+/** A day, or a day and time, as a card in that language shows it. */
+export function formatDate(value: string, language: Language): string {
+  return language === "en" ? englishDate(value) : thaiDate(value);
 }
 
 /** A day the customer may still choose: from tomorrow, within the window. */
