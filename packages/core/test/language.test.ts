@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { detectLanguage, isLanguage, localized, localizedEntries } from "../src/language";
+import {
+  detectLanguage,
+  hasContactDetails,
+  isLanguage,
+  localized,
+  localizedEntries,
+  nextLanguage,
+} from "../src/language";
 
 describe("detectLanguage", () => {
   it("reads Thai script as Thai, even among English words", () => {
@@ -37,6 +44,43 @@ describe("detectLanguage", () => {
     expect(detectLanguage("(love)(smile)", [{ index: 0, length: 6 }, { index: 6, length: 7 }])).toBeUndefined();
     expect(detectLanguage("ขอบคุณ (love)", [{ index: 7, length: 6 }])).toBe("th");
     expect(detectLanguage("thanks (love)", [{ index: 7, length: 6 }])).toBe("en");
+  });
+});
+
+describe("hasContactDetails", () => {
+  it("finds email addresses and phone numbers", () => {
+    expect(hasContactDetails("somchai@example.com")).toBe(true);
+    expect(hasContactDetails("Somchai Jaidee, Acme, 081-234-5678")).toBe(true);
+    expect(hasContactDetails("call +66 81 234 5678")).toBe(true);
+    expect(hasContactDetails("02 123 4567")).toBe(true);
+  });
+
+  it("does not take a date, a time or a small number for a phone number", () => {
+    expect(hasContactDetails("2026-12-15")).toBe(false);
+    expect(hasContactDetails("Can we meet at 10:00 on the 15th?")).toBe(false);
+    expect(hasContactDetails("a team of 20 people")).toBe(false);
+  });
+});
+
+describe("nextLanguage", () => {
+  it("follows the language the customer writes in", () => {
+    expect(nextLanguage(undefined, "Hello")).toBe("en");
+    expect(nextLanguage("th", "Do you have an English brochure?")).toBe("en");
+    expect(nextLanguage("en", "ขอเป็นภาษาไทยครับ")).toBe("th");
+  });
+
+  it("keeps the current language for a message without words", () => {
+    expect(nextLanguage("th", "👍")).toBe("th");
+    expect(nextLanguage("en", "0810000000")).toBe("en");
+    expect(nextLanguage(undefined, "!help")).toBeUndefined();
+  });
+
+  it("keeps Thai for contact details typed in English", () => {
+    expect(nextLanguage("th", "Somchai Jaidee, Acme Co., 081-234-5678")).toBe("th");
+    expect(nextLanguage("th", "Somchai, Acme, somchai@acme.example")).toBe("th");
+    // A first message decides, contact details or not.
+    expect(nextLanguage(undefined, "Hi, I'm John from Acme, john@acme.example")).toBe("en");
+    expect(nextLanguage("th", "สมชาย ใจดี บริษัท Acme 0812345678")).toBe("th");
   });
 });
 

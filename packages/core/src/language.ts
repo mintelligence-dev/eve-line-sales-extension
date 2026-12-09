@@ -47,6 +47,38 @@ export function detectLanguage(text: string, ignore: readonly TextSpan[] = []): 
   return LETTER.test(words.replace(ADDRESSES, " ")) ? "en" : undefined;
 }
 
+const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/u;
+const NUMBER_RUN = /\+?\d[\d\s().-]*\d/gu;
+
+/** Whether a message gives contact details: an email address, or a phone number of 9 digits or more. */
+export function hasContactDetails(text: string): boolean {
+  return EMAIL.test(text) || [...text.matchAll(NUMBER_RUN)].some(([run]) => run.replace(/\D/g, "").length >= 9);
+}
+
+/**
+ * The language to keep for a customer after their message: the one it is
+ * written in, or the current one when it says nothing.
+ *
+ * Once the language is known, a message with contact details and no Thai
+ * script, such as "Somchai Jaidee, Acme, 081-234-5678", keeps it: customers
+ * who write Thai often type names, company names and email addresses in
+ * English. Thai script always means Thai.
+ */
+export function nextLanguage(
+  current: Language | undefined,
+  text: string,
+  ignore: readonly TextSpan[] = []
+): Language | undefined {
+  const detected = detectLanguage(text, ignore);
+  if (!detected) {
+    return current;
+  }
+  if (detected === "en" && current === "th" && hasContactDetails(text)) {
+    return current;
+  }
+  return detected;
+}
+
 /** The English value for English when there is one; otherwise the default one. */
 export function localized<T>(language: Language, value: T, english: T | undefined): T {
   return language === "en" && english !== undefined ? english : value;

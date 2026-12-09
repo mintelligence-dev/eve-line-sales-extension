@@ -80,7 +80,7 @@ Turn off eve's optional default tools in `agent/agent.ts` (`defaultTools: false`
 
 ### Languages
 
-The bot's own cards and notices come in Thai and English. A customer gets the language of their latest message with words in it: Thai when it has any Thai script, English otherwise. Stickers, images, emoji, numbers, links, email addresses and `!` commands change nothing. The language is kept per LINE user in the Chat SDK state, so cards sent after a button tap, and the booked date sent days later, use it too. The sales group always gets `language.salesGroup`.
+The bot's own cards and notices come in Thai and English. A customer gets the language of their latest message with words in it: Thai when it has any Thai script, English otherwise. Stickers, images, emoji, numbers, links, email addresses and `!` commands change nothing. Nor does a message with contact details (an email address or a phone number) and no Thai script from a customer who writes Thai, since names and company names are often typed in English while booking. The language is kept per LINE user in the Chat SDK state, so cards sent after a button tap, and the booked date sent days later, use it too. The sales group always gets `language.salesGroup`.
 
 What the agent writes follows the customer's language through the instructions, and the form's taps reach it as sentences in that language. What is saved does not change: topics, reference codes and Demo Status values are the same in both. Dates on English cards read "Tue 15 Dec 2026, 10:00".
 

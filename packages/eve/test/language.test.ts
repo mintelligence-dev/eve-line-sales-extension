@@ -306,6 +306,9 @@ describe("the customer's language", () => {
     expect(await language.noteCustomerLanguage(customer, message(customer, { text: "สวัสดีครับ", type: "text" }))).toBe(
       "th"
     );
+    // Contact details typed in English while booking keep the Thai cards.
+    const details = message(customer, { text: "Somchai Jaidee, Acme Co., 081-234-5678", type: "text" });
+    expect(await language.noteCustomerLanguage(customer, details)).toBe("th");
     expect(await language.customerLanguage(customer)).toBe("th");
   });
 
