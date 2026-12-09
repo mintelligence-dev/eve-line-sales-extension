@@ -42,10 +42,10 @@
 ```
 
 1. **ตอบคำถามลูกค้าใน LINE** เรื่องบริษัท บริการ และตัวอย่างลูกค้า ในภาษาเดียวกับที่ลูกค้าพิมพ์ จากข้อมูลใน `examples/mintel-line-agent/agent/instructions/` คำตอบสั้นเป็นข้อความ คำตอบที่มีหลายหัวข้อหรือตารางเป็นการ์ด Flex
-2. **การ์ดต้อนรับและการ์ดสำเร็จรูป** ทักครั้งแรกได้การ์ด ดูบริการ / ตัวอย่างลูกค้า / ติดต่อทีมขาย ซึ่งตอบทันทีโดยไม่ผ่าน AI และมีปุ่มลัดใต้ทุกคำตอบ
+2. **การ์ดต้อนรับและการ์ดสำเร็จรูป** ทักครั้งแรกได้การ์ด ดูบริการ / ตัวอย่างลูกค้า / ติดต่อทีมขาย ซึ่งตอบทันทีโดยไม่ผ่าน AI และมีปุ่มลัดใต้ทุกคำตอบ **การ์ดทุกใบใช้ภาษาตามลูกค้า** ลูกค้าพิมพ์ไทยได้การ์ดภาษาไทย พิมพ์อังกฤษได้การ์ดภาษาอังกฤษ ส่วนการ์ดในกลุ่มทีมขายใช้ภาษาของทีม (ค่าเริ่มต้นภาษาไทย)
 3. **นัดเดโม** การ์ดทีละขั้น 3 ใบ (เรื่องที่อยากดู → วันที่จากปฏิทิน LINE → ช่วงเวลา) → การ์ดสรุปให้กด **ยืนยัน / แก้ไข / ยกเลิก** → บันทึกเป็น **Salesforce Lead** และส่งการ์ดเลขอ้างอิงให้ลูกค้า
 4. **ทีมขายนัดวันจากกลุ่ม LINE** คำขอใหม่ขึ้นเป็นการ์ดในกลุ่มทีมขาย มีปุ่ม **รับเรื่อง** / **นัดวันเดโม** / **เปิด Lead ใน Salesforce** พอนัดแล้วลูกค้าได้การ์ดให้ **ยืนยัน** หรือ **ขอเลื่อน** และ Lead อัปเดตตามทุกขั้น
-5. **คำสั่งโชว์ฟีเจอร์** ข้อความที่ขึ้นต้นด้วย `!` ตอบด้วยตัวอย่างสำเร็จรูปโดยไม่ผ่าน AI ครบทุกแบบที่ LINE แสดงได้ (`!help` ดูเมนู)
+5. **คำสั่งโชว์ฟีเจอร์** ข้อความที่ขึ้นต้นด้วย `!` ตอบด้วยตัวอย่างสำเร็จรูปภาษาอังกฤษโดยไม่ผ่าน AI ครบทุกแบบที่ LINE แสดงได้ (`!help` ดูเมนู)
 6. **ไม่บอกราคา ไม่แต่งข้อมูล** เรื่องที่ไม่มีข้อมูลหรือขอคุยกับคน ส่งต่อช่องทางติดต่อทีมขาย
 
 ## หลักความปลอดภัย
@@ -97,9 +97,11 @@ export default sales({
 });
 ```
 
+การ์ดของ extension เอง (ฟอร์มนัดเดโม การ์ดสรุป วันนัด และการ์ดในกลุ่มทีมขาย) มีทั้งภาษาไทยและอังกฤษอยู่แล้ว ลูกค้าได้ภาษาตามข้อความล่าสุดที่พิมพ์เป็นคำ บอทจำไว้แยกตาม LINE user ก่อนลูกค้าพิมพ์อะไรใช้ `language.customerDefault` (ค่าเริ่มต้น `"th"`) กลุ่มทีมขายใช้ `language.salesGroup` เสมอ (ค่าเริ่มต้น `"th"`) การ์ดสำเร็จรูปของคุณเองใส่ใน `cards` และใส่ฉบับภาษาอังกฤษสำหรับลูกค้าที่พิมพ์อังกฤษใน `cards.en` (ดู [Languages](packages/eve#languages) ใน `packages/eve`)
+
 agent จะได้ช่องทาง `sales__line` (webhook ที่ `/eve/v1/line`), tool `sales__offer_demo_form`, `sales__show_demo_summary`, `sales__record_demo_request` และ instructions ขั้นตอนนัดเดโม extension บอกแค่ขั้นตอนการนัด ตัวตนและโมเดลของ agent ยังเป็นของคุณเอง ตั้ง `LINE_CHANNEL_ACCESS_TOKEN` และ `LINE_CHANNEL_SECRET` ใน environment ของ agent และปิดเครื่องมือที่ติดมากับ eve ด้วย `defaultTools: false` ใน `agent/agent.ts` เพราะใครที่เพิ่มเพื่อนบัญชีก็คุยกับบอทได้
 
-[`examples/mintel-line-agent/line-sales.config.ts`](examples/mintel-line-agent/line-sales.config.ts) ใส่ค่าครบทุกตัว รวมการ์ดข้อมูลสำเร็จรูป ปุ่มลัด และคำสั่ง `!` ส่วนคำอธิบายค่าทุกตัวอยู่ใน [`packages/eve`](packages/eve#settings)
+[`examples/mintel-line-agent/line-sales.config.ts`](examples/mintel-line-agent/line-sales.config.ts) ใส่ค่าครบทุกตัว รวมการ์ดข้อมูลสำเร็จรูปและปุ่มลัดทั้งภาษาไทยและอังกฤษ และคำสั่ง `!` ส่วนคำอธิบายค่าทุกตัวอยู่ใน [`packages/eve`](packages/eve#settings)
 
 ต้องใช้ eve 1.4 ขึ้นไป และ Node.js 24
 
@@ -197,7 +199,7 @@ agent จะได้ช่องทาง `sales__line` (webhook ที่ `/ev
 | ข้อความ LINE แบบต่างๆ | `!flex` `!template` `!confirm` `!carousel` `!image_carousel` `!sticker` `!image` `!location` |
 | คำตอบและอื่นๆ | `!markdown` `!table` `!wide_table` `!code` `!blockquote` `!long` `!emoji` `!sender` `!quote` `!loading` |
 
-ปุ่มลัด จุดโหลด และปุ่มคัดลอก ใช้ได้เฉพาะในแอป LINE บนมือถือ
+ตัวอย่างทั้งหมดเป็นภาษาอังกฤษไม่ว่าลูกค้าพิมพ์ภาษาอะไร ปุ่มลัด จุดโหลด และปุ่มคัดลอก ใช้ได้เฉพาะในแอป LINE บนมือถือ
 
 ## พัฒนาต่อ
 
@@ -215,7 +217,7 @@ cloudflared tunnel --url http://localhost:2000  # LINE เรียกได้�
 | คำสั่ง | |
 |---|---|
 | `npm run dev` | เปิดบอทตัวอย่างในเครื่อง (build core ให้ก่อน) |
-| `npm test` | unit test ของ `packages/core` |
+| `npm test` | unit test ของ `packages/core` และการ์ดของ extension ทั้งสองภาษา |
 | `npm run typecheck` | ตรวจ type ทั้ง workspace |
 | `npm run build` | build core, extension และบอทตัวอย่าง |
 | `npm run probe` | ส่ง webhook ที่เซ็นแบบ LINE เข้าบอทในเครื่อง ไม่ต้องมีบัญชี LINE |
@@ -227,7 +229,8 @@ cloudflared tunnel --url http://localhost:2000  # LINE เรียกได้�
 ```
 packages/
   core/                     @mintelligence/eve-line-sales-core · ไม่ผูก LINE หรือ eve · มี unit test
-    src/dates.ts            วันที่แบบเวลากรุงเทพ และช่วงวันที่จองได้
+    src/dates.ts            วันที่แบบเวลากรุงเทพ ช่วงวันที่จองได้ และวันที่แบบไทย/อังกฤษ
+    src/language.ts         ลูกค้าพิมพ์ภาษาอะไร และเลือกเนื้อหาภาษาอังกฤษพร้อมค่าสำรอง
     src/demo-details.ts     ข้อมูลคำขอนัดและการตรวจค่า
     src/salesforce.ts       login สร้าง Lead และอัปเดตช่อง Demo ผ่าน REST API
   eve/                      @mintelligence/eve-line-sales · extension ที่ mount ในบอท
@@ -235,9 +238,10 @@ packages/
     extension/channels/line.ts   ช่องทาง LINE: การ์ดต้อนรับ ปุ่ม การเข้ากลุ่ม และแนบการ์ดไปกับคำตอบ
     extension/tools/        offer_demo_form · show_demo_summary · record_demo_request
     extension/instructions/ ขั้นตอนนัดเดโม และวิธีตอบสติกเกอร์/รูป
-    extension/lib/          adapter + state, การ์ดนัดเดโมและกลุ่มทีมขาย, คำสั่ง !
+    extension/lib/          adapter + state, การ์ดนัดเดโมและกลุ่มทีมขาย, ข้อความไทย/อังกฤษ, ภาษาของลูกค้าแต่ละคน, คำสั่ง !
+    test/                   การ์ดทั้งสองภาษาและคำสั่ง ! โดยจำลอง LINE
 examples/mintel-line-agent/ บอทของ M Intelligence = ปลายทางของปุ่ม Deploy
-  line-sales.config.ts      ข้อมูลบริษัท การ์ดสำเร็จรูป ปุ่มลัด และค่าจาก env
+  line-sales.config.ts      ข้อมูลบริษัท การ์ดสำเร็จรูปและปุ่มลัดภาษาไทยและอังกฤษ และค่าจาก env
   agent/agent.ts            โมเดล (AI_MODEL ผ่าน AI Gateway) และ defaultTools: false
   agent/extensions/sales.ts mount extension ด้วย config ข้างบน
   agent/instructions/       ตัวตน กติกา ข้อมูลบริษัท บริการ และ use case
@@ -248,10 +252,11 @@ salesforce/                 metadata ของ org: External Client App, ช่�
 
 ## ข้อจำกัด
 
-- **ข้อมูลบริษัทเป็น snapshot** จากเว็บไซต์เมื่อ ก.ย. 2569 แก้ข้อมูลต้องแก้ทั้ง `examples/mintel-line-agent/agent/instructions/` และ `examples/mintel-line-agent/line-sales.config.ts`
+- **ข้อมูลบริษัทเป็น snapshot** จากเว็บไซต์เมื่อ ก.ย. 2569 แก้ข้อมูลต้องแก้ทั้ง `examples/mintel-line-agent/agent/instructions/` และ `examples/mintel-line-agent/line-sales.config.ts` (ทั้งสองภาษา)
 - **กลุ่มทีมขายได้กลุ่มเดียว** และ org ที่ Lead sharing เป็น Private ต้องตั้ง sharing rule ก่อนบอทจึงแก้ Lead ได้
 - **คำตอบแรกของแชตใหม่เป็น push** เพราะการ์ดต้อนรับใช้ reply token ของข้อความแรกไปแล้ว
-- **เทสต์อัตโนมัติครอบคลุมแค่ `packages/core`** ช่องทาง LINE และ tools ทดสอบตาม [TESTING.md](TESTING.md) และยังไม่มีแจ้งเตือนเมื่อระบบมีปัญหา
+- **สองภาษา แยกด้วยตัวอักษร** การ์ดมีแค่ภาษาไทยและอังกฤษ ข้อความที่มีคำแต่ไม่มีอักษรไทยนับเป็นภาษาอังกฤษ ลูกค้าคนไทยที่พิมพ์อังกฤษทั้งข้อความจะได้การ์ดภาษาอังกฤษจนกว่าจะพิมพ์ไทยอีกครั้ง ยกเว้นข้อมูลติดต่อที่พิมพ์เป็นอังกฤษซึ่งยังคงภาษาไทยไว้ แต่เฉพาะข้อความที่มีอีเมลหรือเบอร์โทร ถ้ามีแค่ชื่อกับบริษัทจะนับเป็นภาษาอังกฤษ
+- **เทสต์อัตโนมัติครอบคลุม `packages/core` และการ์ดของ extension** ช่องทาง LINE และ tools ทดสอบตาม [TESTING.md](TESTING.md) และยังไม่มีแจ้งเตือนเมื่อระบบมีปัญหา
 
 ## ร่วมพัฒนา
 

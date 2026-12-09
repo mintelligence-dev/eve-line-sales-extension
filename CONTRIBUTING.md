@@ -49,7 +49,7 @@ npm test
 npm run build
 ```
 
-- Add or update a test for any change to `packages/core`.
+- Add or update a test for any change to `packages/core`, and run `packages/eve/test` for any change to a card.
 - For changes to the channel or the tools, run level 2 of [TESTING.md](TESTING.md) and say in the pull request what you tested and what you could not test.
 - If you change how something behaves, update the README in both languages, or say in the pull request that the Thai text needs doing.
 - Never commit keys, `.env.local` or `.data/`.
@@ -57,7 +57,7 @@ npm run build
 ## Style
 
 - Code, comments, commit messages and pull requests are in English.
-- Text shown to customers is in Thai first, with English when the customer writes in English.
+- Text shown to customers is in Thai first, with English when the customer writes in English. The extension's own words live in `packages/eve/extension/lib/text.ts`, once per language: add a new one to both. The `!` showcase is English only.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `feat: …`, `fix: …`, `docs: …`.
 
 ## Conduct

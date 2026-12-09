@@ -16,9 +16,18 @@ checkout of the adapter,
 npm test
 ```
 
-Covers `packages/core`: Bangkok dates and the bookable window, the demo
-request checks, and the Salesforce client (sign-in, Lead creation, a repeated
+Covers `packages/core`: Bangkok dates and the bookable window, Thai and
+English dates, which language a message is written in, the demo request
+checks, and the Salesforce client (sign-in, Lead creation, a repeated
 reference, an expired token) against a stubbed `fetch`.
+
+`packages/eve/test` mounts the extension with a made-up company and walks a
+customer through the whole booking (welcome card, form, summary, saved card,
+the group's cards, the booked date, a change of day) against a stubbed LINE,
+once in Thai and once in English. Every message must pass the adapter's LINE
+validation; no English customer card and no showcase command may contain Thai
+script; the sales group gets the team's language whatever the customer
+writes.
 
 ## Level 1 — the adapter's own test suite (no setup)
 
@@ -52,7 +61,12 @@ LINE_CHANNEL_SECRET=dev-secret npm run probe                  # text message
 LINE_CHANNEL_SECRET=dev-secret npm run probe postback         # button tap
 LINE_CHANNEL_SECRET=dev-secret npm run probe bad-signature    # expect 401
 LINE_CHANNEL_SECRET=dev-secret npm run probe text "ราคาเท่าไหร่"
+LINE_CHANNEL_SECRET=dev-secret npm run probe text "!help"     # English, whoever asks
 ```
+
+The probe always writes as the same user, so only its first text message gets
+the welcome card, in the language of that message. Restart the agent to start
+over.
 
 **What you should see.** `200 OK` for the valid ones, `401` for the bad
 signature. Because the token is a placeholder, the agent log then shows these
@@ -165,7 +179,11 @@ the note at the top of [README.md](README.md).
 - The welcome card renders as a card, not as text — and each button posts a reply
 - A second message in the same chat does **not** repeat the welcome card
 - Replies arrive as plain text with no markdown artefacts
-- Thai in, Thai out; English in, English out
+- Thai in, Thai out; English in, English out — answers and cards alike. A
+  customer who writes in English gets the English welcome card, info cards,
+  chips and demo form; a Thai customer gets the Thai ones, even after typing
+  their name and email in English. Cards in the sales group stay in the team's
+  language
 - Asking for a price never produces a number
 - A demo request ends with a reference code, and a Lead with that code in
   Demo Reference appears in Salesforce (search the code). The log shows
@@ -204,12 +222,19 @@ customer, one in the group as sales. Tap through it in this order:
 Then the guards: tap ยืนยันนัด again (no second ✅ in the group), and invite
 the bot to some other group (it says it only chats one to one and leaves).
 
+Run it once more as a customer who writes in English ("I'd like a demo"): the
+customer's cards read Book a demo · Step 1/3, Pick a day, Morning / Afternoon
+/ Any time, Confirm / Edit / Cancel, dates such as "Tue 15 Dec 2026", Confirm /
+Another day on the booked date; the group's cards are the same Thai ones as above, and
+the Lead's topic, reference and Demo Status are the same values.
+
 ## Showcase commands
 
 A message that starts with `!` never reaches the model: the bot answers it
 with a ready-made sample from `packages/eve/extension/lib/showcase.ts`, so every rendering the
 adapter supports can be shown on demand, including the ones the agent never
-produces. Send `!help` for a menu of buttons, or type a command:
+produces. The samples are in English for everyone. Send `!help` for a menu of
+buttons, or type a command:
 
 | Group | Commands |
 | --- | --- |
@@ -231,6 +256,7 @@ use up the welcome card.
 ## Known gaps
 
 - **Not yet run against a real LINE Official Account** — levels 1 and 2 pass; level 4 is still to do
-- **In-memory state** is the fallback when `REDIS_URL` is unset: reply tokens, thread subscriptions, and the greeting flag do not survive a restart
+- **In-memory state** is the fallback when `REDIS_URL` is unset: reply tokens, thread subscriptions, the greeting flag and each customer's language do not survive a restart
+- **English cards have not been seen on a phone** — they pass LINE's validation and the label limits, but how long English labels wrap on a small screen is still to check
 - **Booking is untested on a real group** — the flow was checked against simulated LINE and Salesforce calls; the table above is still to do
 - **First answer is a push** — the welcome card uses the first message's reply token, so the agent's first answer in a new chat counts toward the quota. Greeting on the follow event instead would keep it free
