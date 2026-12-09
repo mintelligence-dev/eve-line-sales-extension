@@ -52,5 +52,19 @@ export async function noteCustomerLanguage(userId: string, message: Message): Pr
   return next;
 }
 
+/**
+ * The note that tells the agent which language to answer in, passed as `context`
+ * with each customer message: the language the customer's cards use. The
+ * instructions and company knowledge are usually written in one language, and
+ * without the note the model sometimes answers an English question in Thai.
+ */
+const REPLY_LANGUAGE_NOTE: Record<Language, string> = {
+  en: "[Language: the customer is writing in English. Write your whole answer in English.]",
+  th: "[Language: the customer is writing in Thai. Write your whole answer in Thai.]",
+};
+
+/** `context` for a customer's turn: which language to answer in. */
+export const replyLanguageContext = (language: Language): string[] => [REPLY_LANGUAGE_NOTE[language]];
+
 /** The sales team's language, for the sales group and the Lead. */
 export const salesLanguage = (): Language => settings().language.salesGroup;

@@ -62,7 +62,7 @@ import {
 } from "@mintelligence/eve-line-sales-core";
 import type { ActionEvent, Author } from "chat";
 import { customerLanguage, salesLanguage } from "./language";
-import { line, state } from "./line";
+import { line, state, withDisplayName } from "./line";
 import { salesforce, salesGroupId, settings } from "./settings";
 import { type Text, text } from "./text";
 
@@ -238,9 +238,9 @@ async function salesGroupThreadId(customerUserId?: string): Promise<string | und
 
 /**
  * Who someone in the sales group is, as kept on a booking: their LINE name,
- * or their LINE user ID when LINE gave no name.
+ * or their LINE user ID when LINE gives no name.
  */
-const personName = (author: Author): string => author.fullName;
+const personName = async (author: Author): Promise<string> => (await withDisplayName(author)).fullName;
 
 /** A name kept on a booking, for a message: never a bare LINE user ID. */
 function personLabel(name: string, t: Text): string {
@@ -270,7 +270,8 @@ const header = (caption: string, title: string): LineFlexComponent => ({
 
 const row = (label: string, value: string): LineFlexComponent => ({
   contents: [
-    { color: MUTED, flex: 2, size: "sm", text: label, type: "text" },
+    // A label longer than the column, such as "Preferred day", wraps instead of being cut off.
+    { color: MUTED, flex: 2, size: "sm", text: label, type: "text", wrap: true },
     { color: BODY, flex: 5, size: "sm", text: value, type: "text", wrap: true },
   ],
   layout: "baseline",
@@ -789,7 +790,7 @@ type Reply = (messages: LineOutboundMessage | LineOutboundMessage[]) => Promise<
 
 async function claim(booking: DemoBooking, by: Author, reply: Reply): Promise<void> {
   const t = text(salesLanguage());
-  const name = personName(by);
+  const name = await personName(by);
   if (booking.claimedBy && booking.claimedBy !== name) {
     await reply(lineText(t.alreadyTaken(booking.reference, personLabel(booking.claimedBy, t))));
     return;
@@ -808,7 +809,7 @@ async function schedule(booking: DemoBooking, by: Author, value: string | undefi
   const changed = booking.scheduledAt !== undefined;
   const next: DemoBooking = {
     ...booking,
-    claimedBy: booking.claimedBy ?? personName(by),
+    claimedBy: booking.claimedBy ?? (await personName(by)),
     scheduledAt: value,
     status: "Scheduled",
   };

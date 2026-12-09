@@ -54,10 +54,11 @@ export default defineExtension({
        */
       slots: z
         .record(z.string(), slot.extend({ en: slot.optional() }))
+        // The buttons follow this order, so keep it the order of the day.
         .default({
+          morning: { label: "ช่วงเช้า", text: "สะดวกช่วงเช้า", en: { label: "Morning", text: "Morning suits me" } },
           afternoon: { label: "ช่วงบ่าย", text: "สะดวกช่วงบ่าย", en: { label: "Afternoon", text: "Afternoon suits me" } },
           any: { label: "ได้ทั้งวัน", text: "สะดวกได้ทั้งวัน", en: { label: "Any time", text: "Any time of day suits me" } },
-          morning: { label: "ช่วงเช้า", text: "สะดวกช่วงเช้า", en: { label: "Morning", text: "Morning suits me" } },
         }),
       /** Lead Source on each Lead. */
       leadSource: z.string().min(1).default("LINE"),

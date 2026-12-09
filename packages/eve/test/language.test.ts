@@ -321,6 +321,13 @@ describe("the customer's language", () => {
       mount(baseConfig);
     }
   });
+
+  it("tells the agent which language to answer in", async () => {
+    const customer = newUser();
+    const english = await language.noteCustomerLanguage(customer, message(customer, { text: "Hi", type: "text" }));
+    expect(language.replyLanguageContext(english)).toEqual([expect.stringContaining("writing in English")]);
+    expect(language.replyLanguageContext("th")).toEqual([expect.stringContaining("writing in Thai")]);
+  });
 });
 
 describe("cards for an English customer", () => {
@@ -342,7 +349,7 @@ describe("cards for an English customer", () => {
     expect(all).toContain("Wed 16 Dec 2026, 10:00");
     expect(all).toContain("Demo request summary");
     expect(toAgent).toContain("I'd like a demo of Product A · Preferred day: Tue 15 Dec 2026 (2026-12-15) · Morning suits me");
-    expect(toAgent).toContain("I'd like a demo of Product A · No preferred day yet · Afternoon suits me");
+    expect(toAgent).toContain("I'd like a demo of Product A · No preferred day yet · Morning suits me");
     expect(toAgent).toContain("The details are correct. Please save my request.");
   });
 

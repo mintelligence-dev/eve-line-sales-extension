@@ -23,8 +23,8 @@ import {
   takeAttachments,
 } from "../lib/demo-booking";
 import { askPrompt, followUps, infoCard, welcomeCard } from "../lib/cards";
-import { customerLanguage, noteCustomerLanguage, salesLanguage } from "../lib/language";
-import { line, state } from "../lib/line";
+import { customerLanguage, noteCustomerLanguage, replyLanguageContext, salesLanguage } from "../lib/language";
+import { line, state, withDisplayName } from "../lib/line";
 import { salesGroupId, settings } from "../lib/settings";
 import { handleShowcaseAction, runShowcaseCommand } from "../lib/showcase";
 import { text } from "../lib/text";
@@ -90,7 +90,8 @@ function sendThread(thread: Thread<unknown, unknown>): Parameters<typeof send>[1
  */
 function lineCaller(author: { fullName?: string; userId: string }) {
   const attributes: Record<string, string> = {};
-  if (author.fullName) {
+  // A bare user ID is not a name: it would end up on the sales group's card.
+  if (author.fullName && author.fullName !== author.userId) {
     attributes.displayName = author.fullName;
   }
   return {
@@ -136,6 +137,7 @@ bot.onDirectMessage(async (thread: Thread<LineThreadState>, message: Message) =>
   await thread.subscribe();
   await send(message.text, {
     auth: lineCaller(message.author),
+    context: replyLanguageContext(language),
     thread,
     title: "LINE enquiry",
   });
@@ -146,8 +148,8 @@ bot.onSubscribedMessage(async (thread: Thread, message: Message) => {
   if (await runShowcaseCommand(line, thread, message)) {
     return;
   }
-  await noteCustomerLanguage(message.author.userId, message);
-  await send(message.text, { auth: lineCaller(message.author), thread });
+  const language = await noteCustomerLanguage(message.author.userId, message);
+  await send(message.text, { auth: lineCaller(message.author), context: replyLanguageContext(language), thread });
 });
 
 /**
@@ -183,7 +185,11 @@ bot.onAction(async (event: ActionEvent) => {
       await line.sendLineMessages(event.thread.id, tap.reply);
       return;
     }
-    await send(tap.text, { auth: lineCaller(event.user), thread: sendThread(event.thread) });
+    await send(tap.text, {
+      auth: lineCaller(await withDisplayName(event.user)),
+      context: replyLanguageContext(await customerLanguage(event.user.userId)),
+      thread: sendThread(event.thread),
+    });
     return;
   }
 
@@ -212,7 +218,8 @@ bot.onAction(async (event: ActionEvent) => {
   }
 
   await send(prompt, {
-    auth: lineCaller(event.user),
+    auth: lineCaller(await withDisplayName(event.user)),
+    context: replyLanguageContext(language),
     thread: sendThread(event.thread),
     title: "LINE enquiry",
   });
