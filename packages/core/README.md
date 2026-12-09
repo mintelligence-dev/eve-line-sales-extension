@@ -7,7 +7,10 @@ The demo-booking rules on their own, with no LINE or eve dependency. [`@mintelli
 - **Dates:** booking runs on Bangkok time.
   - `bangkokNow`, `today` and `addDays`
   - `isBookableDay` (from tomorrow to 90 days ahead)
-  - `thaiDate`, which writes "ศุกร์ 20 พ.ย. 69 10:00 น."
+  - `thaiDate`, which writes "ศุกร์ 20 พ.ย. 69 10:00 น.", `englishDate`, which writes "Fri 20 Nov 2026, 10:00", and `formatDate`, which picks one by language
+- **Languages:** `th` and `en`.
+  - `detectLanguage`, which reads a customer's message as Thai when it has any Thai script and as English when it has other letters, and says nothing for emoji, numbers, links, email addresses or a `!` command
+  - `localized` and `localizedEntries`, which pick English content for English and fall back to the default content
 - **Demo requests:**
   - `demoDetailsSchema` (zod);
   - `normalizeDemoDetails`, which trims the details and requires a phone number or an email. It also checks the email and that the preferred day can still be booked.
