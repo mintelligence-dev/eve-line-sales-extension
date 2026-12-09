@@ -22,10 +22,12 @@ import {
   handleBookingAction,
   takeAttachments,
 } from "../lib/demo-booking";
-import { followUps } from "../lib/cards";
+import { askPrompt, followUps, infoCard, welcomeCard } from "../lib/cards";
+import { customerLanguage, noteCustomerLanguage, salesLanguage } from "../lib/language";
 import { line, state } from "../lib/line";
 import { salesGroupId, settings } from "../lib/settings";
 import { handleShowcaseAction, runShowcaseCommand } from "../lib/showcase";
+import { text } from "../lib/text";
 
 const { bot, channel, send } = chatSdkChannel({
   adapters: { line },
@@ -35,7 +37,8 @@ const { bot, channel, send } = chatSdkChannel({
      * adapter instead gives the same result — plain text for short answers,
      * a Flex card when the answer has headings or a table — plus quick-reply
      * chips under it, and any demo card a tool queued this turn (the form,
-     * the summary to confirm, the saved request).
+     * the summary to confirm, the saved request), all in the customer's
+     * language.
      */
     async "content.completed"(event, context) {
       const { kind, phase, value } = event.data;
@@ -51,14 +54,15 @@ const { bot, channel, send } = chatSdkChannel({
         markdown: value,
       });
       const { sourceId, sourceType } = decodeThreadId(thread.id);
-      if (sourceType === "user") {
-        messages.push(...(await takeAttachments(sourceId)));
+      const customer = sourceType === "user" ? sourceId : undefined;
+      if (customer) {
+        messages.push(...(await takeAttachments(customer)));
       }
       const last = messages.at(-1);
       if (!last) {
         return;
       }
-      messages[messages.length - 1] = withQuickReplies(last, followUps());
+      messages[messages.length - 1] = withQuickReplies(last, followUps(await customerLanguage(customer)));
       await line.sendLineMessages(thread.id, messages);
     },
   },
@@ -105,20 +109,22 @@ interface LineThreadState extends Record<string, unknown> {
 /**
  * A first message from someone new: greet, then let the agent answer it.
  *
- * A showcase command ("!help", "!date_picker", …) is answered without the
- * agent and does not subscribe the thread, so the next ordinary message still
- * gets the welcome card.
+ * The welcome card is in the language of that message. A showcase command
+ * ("!help", "!date_picker", …) is answered without the agent and does not
+ * subscribe the thread, so the next ordinary message still gets the welcome
+ * card.
  */
 bot.onDirectMessage(async (thread: Thread<LineThreadState>, message: Message) => {
   if (await runShowcaseCommand(line, thread, message)) {
     return;
   }
 
+  const language = await noteCustomerLanguage(message.author.userId, message);
   const state = await thread.state;
 
   if (!state?.greeted) {
     try {
-      await thread.post({ card: settings().cards.welcome, fallbackText: settings().company.name });
+      await thread.post({ card: welcomeCard(language), fallbackText: settings().company.name });
       await thread.setState({ greeted: true });
     } catch (error) {
       // The customer's message still deserves an answer. Leave `greeted`
@@ -140,6 +146,7 @@ bot.onSubscribedMessage(async (thread: Thread, message: Message) => {
   if (await runShowcaseCommand(line, thread, message)) {
     return;
   }
+  await noteCustomerLanguage(message.author.userId, message);
   await send(message.text, { auth: lineCaller(message.author), thread });
 });
 
@@ -151,7 +158,8 @@ bot.onSubscribedMessage(async (thread: Thread, message: Message) => {
  * they cost no model call. An "Ask more" button on a card, and a tap on the
  * demo form, is turned into what a person would have typed and answered by
  * the agent. Booking controls in the sales group and the customer's answer to
- * a booked date are handled without the agent.
+ * a booked date are handled without the agent. A tap carries no text, so
+ * everything answers in the language the customer last wrote in.
  */
 bot.onAction(async (event: ActionEvent) => {
   if (!event.thread) {
@@ -179,22 +187,23 @@ bot.onAction(async (event: ActionEvent) => {
     return;
   }
 
-  // "ขอนัดเดโม" opens the demo form at once instead of asking the agent to.
+  // "Book a demo" opens the demo form at once instead of asking the agent to.
   if (event.actionId === settings().cards.demoActionId && event.thread.isDM) {
     await line.sendLineMessages(event.thread.id, await demoFormStart(event.user.userId));
     return;
   }
 
-  const card = settings().cards.info[event.actionId];
+  const language = await customerLanguage(event.user.userId);
+  const card = infoCard(event.actionId, language);
   if (card) {
     await line.sendLineMessages(
       event.thread.id,
-      withQuickReplies(card, followUps(event.actionId))
+      withQuickReplies(card, followUps(language, event.actionId))
     );
     return;
   }
 
-  const prompt = settings().cards.askPrompts[event.actionId];
+  const prompt = askPrompt(event.actionId, language);
   if (!prompt) {
     // Rich menu and LIFF postbacks reach here too; the adapter passes them
     // through rather than guessing. Log so a stray tap is diagnosable.
@@ -215,7 +224,8 @@ bot.onAction(async (event: ActionEvent) => {
  * It answers customers one to one only, so the one group it stays in is the
  * sales team's, where demo requests are posted. Until `salesGroupId`
  * is set, joining a group tells the team the ID to set; after that, any other
- * group or chat gets a short note and the bot leaves.
+ * group or chat gets a short note, in the default customer language, and the
+ * bot leaves.
  */
 line.onLineEvent("join", async (_event, { threadId }) => {
   if (!threadId) {
@@ -225,20 +235,15 @@ line.onLineEvent("join", async (_event, { threadId }) => {
   const salesGroup = salesGroupId();
 
   if (sourceType === "group" && sourceId === salesGroup) {
-    await line.sendLineMessages(threadId, lineText("พร้อมแจ้งคำขอเดโมในกลุ่มนี้แล้วครับ"));
+    await line.sendLineMessages(threadId, lineText(text(salesLanguage()).joinedSalesGroup));
     return;
   }
   if (sourceType === "group" && !salesGroup) {
     console.log(`[line] joined group ${sourceId}; set salesGroupId to it to post demo requests there`);
-    await line.sendLineMessages(
-      threadId,
-      lineText(
-        `ถ้าจะให้บอทแจ้งคำขอเดโมในกลุ่มนี้ ตั้ง Group ID ${sourceId} เป็นกลุ่มทีมขายของบอท แล้ว deploy ใหม่ครับ`
-      )
-    );
+    await line.sendLineMessages(threadId, lineText(text(salesLanguage()).joinedOtherGroup(sourceId)));
     return;
   }
-  await line.sendLineMessages(threadId, lineText("บอทนี้ตอบลูกค้าในแชตส่วนตัวเท่านั้น ขอออกจากกลุ่มนี้นะครับ"));
+  await line.sendLineMessages(threadId, lineText(text(settings().language.customerDefault).leavingGroup));
   await line.leaveChat(threadId);
 });
 

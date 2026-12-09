@@ -1,15 +1,18 @@
 /**
  * Show the customer a summary of their demo request to confirm.
  *
- * Like the form, the card rides on the agent's reply. Its buttons come back
- * as sentences: "ยืนยันข้อมูลถูกต้อง บันทึกคำขอได้เลย", "ขอแก้ไขข้อมูล", or
- * "ยกเลิกการขอนัดเดโม". Only the newest summary can be confirmed, and only
- * once, so an old card or a double tap cannot save the request twice.
+ * Like the form, the card rides on the agent's reply, in the customer's
+ * language. Its buttons come back as sentences in that language, such as
+ * "The details are correct. Please save my request." (`lib/text.ts`). Only
+ * the newest summary can be confirmed, and only once, so an old card or a
+ * double tap cannot save the request twice.
  */
 
 import { defineTool } from "eve/tools";
 import { demoDetailsSchema, normalizeDemoDetails } from "@mintelligence/eve-line-sales-core";
 import { offerSummary } from "../lib/demo-booking";
+import { customerLanguage } from "../lib/language";
+import { text } from "../lib/text";
 
 export default defineTool({
   description:
@@ -28,11 +31,13 @@ export default defineTool({
       };
     }
     await offerSummary(caller.principalId, details);
+    // The buttons as the customer's card labels them, so the reply names them right.
+    const t = text(await customerLanguage(caller.principalId));
     return {
       shown: true,
       nextStep:
-        "The summary card appears under your reply. In one short sentence, ask the customer to check it and tap " +
-        "ยืนยัน, or แก้ไข to change something. Do not repeat the details.",
+        "The summary card appears under your reply. In one short sentence, in the customer's language, ask them " +
+        `to check it and tap "${t.confirm}", or "${t.edit}" to change something. Do not repeat the details.`,
     };
   },
 });

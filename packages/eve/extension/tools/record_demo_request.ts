@@ -16,8 +16,10 @@ import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { createLead, demoDetailsSchema, type LeadFields, normalizeDemoDetails } from "@mintelligence/eve-line-sales-core";
 import { defineTool } from "eve/tools";
-import { announceBooking, settleSummary, thaiDate } from "../lib/demo-booking";
+import { announceBooking, formatDate, settleSummary } from "../lib/demo-booking";
+import { salesLanguage } from "../lib/language";
 import { salesforce, settings } from "../lib/settings";
+import { text } from "../lib/text";
 
 /**
  * Where requests go without Salesforce. On Vercel only `/tmp` is writable,
@@ -48,17 +50,20 @@ interface DemoRecord {
 
 /**
  * Map a request onto Lead fields. Salesforce rejects a value longer than the
- * field, so each one is cut to the standard field length.
+ * field, so each one is cut to the standard field length. The Description is
+ * for the sales team, so it is in the team's language.
  */
 function toLead(record: DemoRecord): LeadFields {
   const [first, ...rest] = record.name.trim().split(/\s+/);
+  const language = salesLanguage();
+  const t = text(language);
   const description = [
-    `ขอเดโมผ่านแชต LINE · เลขอ้างอิง ${record.reference}`,
-    `สนใจ: ${record.interest}`,
-    record.preferredDate && `วันที่สะดวก: ${thaiDate(record.preferredDate)}`,
-    record.preferredTime && `ช่วงเวลาที่สะดวก: ${record.preferredTime}`,
-    record.note && `หมายเหตุ: ${record.note}`,
-    record.lineDisplayName && `ชื่อใน LINE: ${record.lineDisplayName}`,
+    t.leadRequested(record.reference),
+    `${t.leadInterest}: ${record.interest}`,
+    record.preferredDate && `${t.leadPreferredDay}: ${formatDate(record.preferredDate, language)}`,
+    record.preferredTime && `${t.leadPreferredTime}: ${record.preferredTime}`,
+    record.note && `${t.leadNote}: ${record.note}`,
+    record.lineDisplayName && `${t.leadLineName}: ${record.lineDisplayName}`,
     record.lineUserId && `LINE user ID: ${record.lineUserId}`,
   ]
     .filter(Boolean)
