@@ -32,7 +32,7 @@ function resolveState() {
 
   console.warn(
     "[line] redisUrl is not set — using in-memory state. Reply tokens, " +
-      "thread subscriptions, the greeting flag, and demo bookings will not survive a cold start."
+      "thread subscriptions, the greeting flag, demo bookings, and each customer's language will not survive a cold start."
   );
   return createMemoryState();
 }
