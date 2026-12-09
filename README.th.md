@@ -22,7 +22,7 @@
 
 | | คืออะไร | ใช้ยังไง |
 |---|---|---|
-| [`packages/eve`](packages/eve) | eve extension: ช่องทาง LINE, tool นัดเดโม 3 ตัว, instructions ขั้นตอนนัด, การ์ดนัดเดโมและการ์ดกลุ่มทีมขาย และคำสั่ง `!` (เปิดได้) | `npm install @mintelligence/eve-line-sales` แล้ว mount ([เริ่มใช้](#เริ่มใช้-ใส่ใน-agent-ของคุณ)) |
+| [`packages/eve`](packages/eve) | eve extension: ช่องทาง LINE, tool นัดเดโม 3 ตัว, instructions ขั้นตอนนัด, การ์ดนัดเดโมและการ์ดกลุ่มทีมขาย และคำสั่ง `!` (เปิดได้) | `eve add` คำสั่งเดียว ([เริ่มใช้](#เริ่มใช้-ใส่ใน-agent-ของคุณ)) |
 | [`packages/core`](packages/core) | กติกาล้วนๆ ไม่ผูก LINE หรือ eve: วันที่แบบเวลากรุงเทพ การตรวจข้อมูลคำขอนัด และ Salesforce client สำหรับ Lead | `npm install @mintelligence/eve-line-sales-core` |
 | [`examples/mintel-line-agent`](examples/mintel-line-agent) | บอทของ M Intelligence ที่สร้างบน extension: ข้อมูลบริษัท การ์ดสำเร็จรูป และปุ่มลัด | [ติดตั้งของคุณเอง](#ติดตั้งบอทตัวอย่าง) |
 | [`salesforce/`](salesforce) | metadata ของ org: External Client App, ช่อง Demo ใน Lead และ permission set | [ตั้งค่า Salesforce](#ตั้งค่า-salesforce) |
@@ -62,7 +62,15 @@
 
 ## เริ่มใช้: ใส่ใน agent ของคุณ
 
-มี agent ของ eve อยู่แล้ว? ติดตั้ง extension:
+ต้องใช้ Node.js 24 และโปรเจกต์ eve (`npx eve@latest init my-agent`) เพิ่ม extension ได้ด้วยคำสั่งเดียว:
+
+```bash
+eve add https://cdn.jsdelivr.net/npm/@mintelligence/eve-line-sales/r/line-sales.json
+```
+
+คำสั่งนี้ติดตั้งแพ็กเกจและเขียนไฟล์ `agent/extensions/sales.ts` ให้ ใส่ชื่อบริษัทและหัวข้อเดโมในไฟล์นั้น ตั้งค่า `LINE_CHANNEL_ACCESS_TOKEN` และ `LINE_CHANNEL_SECRET` จากนั้นตั้ง `defaultTools: false` ใน `agent/agent.ts` เพราะใครที่เพิ่มเพื่อนบัญชี LINE ก็คุยกับ agent ได้
+
+หรือติดตั้งเอง:
 
 ```bash
 npm install @mintelligence/eve-line-sales

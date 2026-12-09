@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "eve-line-sales-extension",
+  "homepage": "https://github.com/mintelligence-dev/eve-line-sales-extension",
+  "items": [
+    {
+      "name": "line-sales",
+      "type": "registry:item",
+      "title": "LINE sales",
+      "description": "Answer customers on a LINE Official Account, book product demos into Salesforce Leads with step-by-step Flex cards, and let the sales team schedule them from a LINE group.",
+      "dependencies": ["@mintelligence/eve-line-sales@{{version}}"],
+      "files": [
+        {
+          "path": "line-sales/sales.ts",
+          "type": "registry:file",
+          "target": "agent/extensions/sales.ts"
+        }
+      ]
+    }
+  ]
+}

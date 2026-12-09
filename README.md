@@ -22,7 +22,7 @@ Deploy your own copy of the example bot. The button asks for your LINE channel a
 
 | | What it is | How to use it |
 |---|---|---|
-| [`packages/eve`](packages/eve) | The eve extension: a LINE channel, the three demo tools, the demo-booking instructions, the demo and sales-group cards, and optional `!` showcase commands | `npm install @mintelligence/eve-line-sales`, then mount it ([Quick start](#quick-start-add-it-to-your-agent)) |
+| [`packages/eve`](packages/eve) | The eve extension: a LINE channel, the three demo tools, the demo-booking instructions, the demo and sales-group cards, and optional `!` showcase commands | `eve add` with one command ([Quick start](#quick-start-add-it-to-your-agent)) |
 | [`packages/core`](packages/core) | The rules on their own, with no LINE or eve dependency: Bangkok booking dates, demo request checks, and a Salesforce client for demo Leads | `npm install @mintelligence/eve-line-sales-core` |
 | [`examples/mintel-line-agent`](examples/mintel-line-agent) | M Intelligence's own bot built on the extension: company knowledge, ready-made cards and quick replies | [Deploy your own copy](#deploy-the-example-bot) |
 | [`salesforce/`](salesforce) | Org metadata: the External Client App, the Demo fields on Lead, and permission sets | [Set up Salesforce](#set-up-salesforce) |
@@ -62,7 +62,15 @@ sales LINE group ◀── new request card ── take it · book a date ──
 
 ## Quick start: add it to your agent
 
-Already have an eve agent? Install the extension:
+Needs Node.js 24 and an eve project (`npx eve@latest init my-agent`). Add the extension with one command:
+
+```bash
+eve add https://cdn.jsdelivr.net/npm/@mintelligence/eve-line-sales/r/line-sales.json
+```
+
+This installs the package and writes `agent/extensions/sales.ts`. Put your company and demo topics in that file and set `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_CHANNEL_SECRET`. Then set `defaultTools: false` in `agent/agent.ts`, because anyone who adds the account can talk to the agent.
+
+Or install it yourself:
 
 ```bash
 npm install @mintelligence/eve-line-sales
