@@ -4,6 +4,14 @@
 
 An [eve](https://eve.dev) extension for a LINE Official Account that sells. It answers on LINE, books product demos with step-by-step Flex cards, saves each request as a Salesforce Lead, and lets the sales team claim and schedule demos from a LINE group. The customer then confirms the date or asks for another in the same chat. LINE runs through [`@mintelligence/chat-adapter-line`](https://github.com/mintelligence-dev/chat-adapter-line).
 
+Add it to an eve agent with one command, which installs this package and writes `agent/extensions/sales.ts`, a starting mount:
+
+```bash
+eve add https://cdn.jsdelivr.net/npm/@mintelligence/eve-line-sales/r/line-sales.json
+```
+
+Or install it and mount it yourself:
+
 ```bash
 npm install @mintelligence/eve-line-sales
 ```

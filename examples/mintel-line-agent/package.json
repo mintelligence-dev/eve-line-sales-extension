@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@mintelligence/chat-adapter-line": "^0.3.0",
-    "@mintelligence/eve-line-sales": "0.1.0",
+    "@mintelligence/eve-line-sales": "0.2.0",
     "@vercel/connect": "2.9.6",
     "ai": "^7.0.185",
     "chat": "^4.45.0",

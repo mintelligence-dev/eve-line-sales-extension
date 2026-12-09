@@ -1,6 +1,6 @@
 {
   "name": "@mintelligence/eve-line-sales",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "eve extension: a LINE Official Account that answers customers, books product demos into Salesforce Leads with step-by-step Flex cards, and lets the sales team schedule them from a LINE group.",
   "keywords": [
     "line",
@@ -28,6 +28,7 @@
   },
   "files": [
     "dist",
+    "r",
     "README.md",
     "LICENSE"
   ],
@@ -42,9 +43,9 @@
     }
   },
   "scripts": {
-    "build": "eve extension build",
+    "build": "eve extension build && node scripts/build-registry.mjs",
     "typecheck": "tsc",
-    "prepublishOnly": "eve extension build"
+    "prepublishOnly": "npm run build"
   },
   "dependencies": {
     "@chat-adapter/state-memory": "^4.45.0",
