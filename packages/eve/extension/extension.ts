@@ -110,7 +110,8 @@ export default defineExtension({
         .optional(),
     }),
     /**
-     * "!" commands that show what LINE can render, with your own media. Leave out to turn them off.
+     * "!" commands that show what LINE can render, with your own media. Their
+     * text is in English. Leave out to turn them off.
      */
     showcase: z
       .object({

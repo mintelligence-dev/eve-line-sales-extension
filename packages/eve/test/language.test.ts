@@ -421,3 +421,43 @@ describe("English words", () => {
     }
   });
 });
+
+describe("showcase commands", () => {
+  async function run(command: string) {
+    const thread = { id: dmOf(newUser()) } as never;
+    return showcase.runShowcaseCommand(line, thread, { id: "1", text: command } as never);
+  }
+
+  it("are in English only, whatever the customer writes", async () => {
+    sent = [];
+    expect(await run("!help")).toBe(true);
+    const menu = json(sent);
+    const commands = [...menu.matchAll(/"text":"!([a-z_]+)"/g)].map((match) => match[1]);
+    expect(commands.length).toBe(25);
+
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout"] });
+    try {
+      for (const command of commands) {
+        const done = run(`!${command}`);
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(await done).toBe(true);
+      }
+    } finally {
+      vi.useFakeTimers({ toFake: ["Date"] });
+    }
+    await run("!nope");
+    for (const actionId of ["showcase:date", "showcase:time", "showcase:datetime", "showcase:chip"]) {
+      await showcase.handleShowcaseAction(line, {
+        actionId,
+        thread: { id: dmOf(newUser()) },
+        value: "2026-12-15T10:00",
+      } as never);
+    }
+
+    expect(sent.length).toBeGreaterThan(commands.length);
+    for (const item of sent) {
+      expect(json(item.messages)).not.toMatch(THAI);
+    }
+    expect(json(sent)).not.toContain("Couldn't send");
+  });
+});

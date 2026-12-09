@@ -76,7 +76,7 @@ Turn off eve's optional default tools in `agent/agent.ts` (`defaultTools: false`
 | `cards.followUps` | `[]` | Quick-reply chips under every answer. |
 | `cards.demoActionId` | `"ask:demo"` | Action ID that opens the demo form at once. |
 | `cards.en` | none | English versions for customers who write in English: `{ welcome?, info?, askPrompts?, followUps? }`. `info` and `askPrompts` fall back to the ones above key by key, `welcome` and `followUps` as a whole. |
-| `showcase` | off | `{ photoUrl, secondPhotoUrl, iconUrl, location }` turns on the `!` commands that show what LINE can render. |
+| `showcase` | off | `{ photoUrl, secondPhotoUrl, iconUrl, location }` turns on the `!` commands that show what LINE can render. Their text is in English. |
 
 ### Languages
 
