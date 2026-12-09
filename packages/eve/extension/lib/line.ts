@@ -40,3 +40,16 @@ function resolveState() {
 export const state = resolveState();
 
 export const line = createLineAdapter();
+
+/**
+ * Someone's LINE display name, looked up when the adapter handed over only
+ * their user ID: it reads profiles for messages, not for button taps. Without
+ * a profile (they never added the bot as a friend) the user ID stays.
+ */
+export async function withDisplayName<T extends { fullName: string; userId: string }>(person: T): Promise<T> {
+  if (person.fullName !== person.userId) {
+    return person;
+  }
+  const user = await line.getUser(person.userId).catch(() => null);
+  return user?.fullName ? { ...person, fullName: user.fullName } : person;
+}
