@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/mintelligence-dev/eve-line-sales-extension/actions/workflows/ci.yml/badge.svg)](https://github.com/mintelligence-dev/eve-line-sales-extension/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![eve](https://img.shields.io/badge/eve-1.5-black)](https://eve.dev)
+[![eve](https://img.shields.io/badge/eve-1.11-black)](https://eve.dev)
 [![LINE](https://img.shields.io/badge/LINE-Messaging%20API-06C755?logo=line&logoColor=white)](https://developers.line.biz/en/docs/messaging-api/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![eve on npm](https://img.shields.io/npm/v/@mintelligence/eve-line-sales?label=eve)](https://www.npmjs.com/package/@mintelligence/eve-line-sales)
@@ -111,7 +111,7 @@ agent จะได้ช่องทาง `sales__line` (webhook ที่ `/ev
 
 [`examples/mintel-line-agent/line-sales.config.ts`](examples/mintel-line-agent/line-sales.config.ts) ใส่ค่าครบทุกตัว รวมการ์ดข้อมูลสำเร็จรูปและปุ่มลัดทั้งภาษาไทยและอังกฤษ และคำสั่ง `!` ส่วนคำอธิบายค่าทุกตัวอยู่ใน [`packages/eve`](packages/eve#settings)
 
-ต้องใช้ eve 1.4 ขึ้นไป และ Node.js 24
+ต้องใช้ eve 1.11 ขึ้นไป (ต่ำกว่า 2.0) และ Node.js 24
 
 ## ติดตั้งบอทตัวอย่าง
 

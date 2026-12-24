@@ -2,15 +2,18 @@
 
 Changes that matter to people who install the packages. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.3.0
 
+`@mintelligence/eve-line-sales` 0.3.0 and `@mintelligence/eve-line-sales-core` 0.2.0.
+
+- **Needs eve 1.11 or later.** The extension is now built with eve 1.11.0, and its `eve` peer range is `>=1.11.0 <2.0.0` (before, any version was accepted). Update `eve` in your agent to at least 1.11.0 together with this release.
 - **Cards in the customer's language.** A customer who writes in English now gets English cards: the demo form, the summary, the saved request, the booked date and every notice, with dates such as "Tue 15 Dec 2026, 10:00". A customer who writes in Thai gets the same Thai cards as before. The language comes from the customer's latest message with words in it (Thai script → Thai, otherwise English; stickers, emoji, numbers and `!` commands change nothing; contact details typed in English keep a Thai customer in Thai) and is kept per LINE user in the Chat SDK state. New optional settings, so existing mounts work unchanged:
   - `language.customerDefault` (default `"th"`): the language before a customer writes a word
   - `language.salesGroup` (default `"th"`): the sales team's language, for the sales group's cards and notices and the Lead's Description
   - `cards.en`: English `welcome`, `info`, `askPrompts` and `followUps`, falling back to the default ones
   - `demo.slots[].en`: English label and sentence for each part of the day (defaults: Morning, Afternoon, Any time)
 
-  What is saved to Salesforce does not change: topics, reference codes and Demo Status values are the same in both languages. `@mintelligence/eve-line-sales` needs the next `@mintelligence/eve-line-sales-core`, which adds `detectLanguage`, `nextLanguage`, `hasContactDetails`, `localized`, `localizedEntries`, `englishDate` and `formatDate`; release the two together.
+  What is saved to Salesforce does not change: topics, reference codes and Demo Status values are the same in both languages. `@mintelligence/eve-line-sales` needs `@mintelligence/eve-line-sales-core` 0.2.0, which it installs for you and which adds `detectLanguage`, `nextLanguage`, `hasContactDetails`, `localized`, `localizedEntries`, `englishDate` and `formatDate`.
 - **The `!` showcase commands are in English only**, whoever sends them.
 - **The agent answers in the customer's language more reliably.** Each customer message now reaches the agent with a short note, `[Language: the customer is writing in English. …]` (or Thai), the same language the cards use. Instructions and company knowledge written in Thai no longer pull an answer to an English question into Thai.
 - **Names on button taps.** LINE sends no name with a button tap, so the customer's LINE row on the sales group's card and "… took DEMO-…" showed a bare user ID or "Sales team". The display name is now looked up from the LINE profile; a person who never added the bot as a friend keeps the old behaviour, and a bare user ID is never shown as a name.

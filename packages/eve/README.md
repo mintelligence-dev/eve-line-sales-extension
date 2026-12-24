@@ -16,7 +16,7 @@ Or install it and mount it yourself:
 npm install @mintelligence/eve-line-sales
 ```
 
-Needs eve 1.4 or later and Node.js 24. Source, the example bot, the Salesforce metadata and the Thai docs are in the [repository](https://github.com/mintelligence-dev/eve-line-sales-extension).
+Needs eve 1.11 or later (below 2.0) and Node.js 24. Source, the example bot, the Salesforce metadata and the Thai docs are in the [repository](https://github.com/mintelligence-dev/eve-line-sales-extension).
 
 ## Mount it
 

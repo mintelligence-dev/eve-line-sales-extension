@@ -1,6 +1,6 @@
 {
   "name": "@mintelligence/eve-line-sales-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Demo booking rules without a framework: the demo request schema and checks, Bangkok booking dates, and a Salesforce client that creates and updates demo Leads.",
   "keywords": [
     "salesforce",

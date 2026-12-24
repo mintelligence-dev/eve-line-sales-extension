@@ -4,7 +4,7 @@ Answer customers on a LINE Official Account, book product demos into Salesforce 
 
 [![CI](https://github.com/mintelligence-dev/eve-line-sales-extension/actions/workflows/ci.yml/badge.svg)](https://github.com/mintelligence-dev/eve-line-sales-extension/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![eve](https://img.shields.io/badge/eve-1.5-black)](https://eve.dev)
+[![eve](https://img.shields.io/badge/eve-1.11-black)](https://eve.dev)
 [![LINE](https://img.shields.io/badge/LINE-Messaging%20API-06C755?logo=line&logoColor=white)](https://developers.line.biz/en/docs/messaging-api/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![eve on npm](https://img.shields.io/npm/v/@mintelligence/eve-line-sales?label=eve)](https://www.npmjs.com/package/@mintelligence/eve-line-sales)
@@ -111,7 +111,7 @@ Your agent gets the `sales__line` channel (webhook at `/eve/v1/line`), the `sale
 
 [`examples/mintel-line-agent/line-sales.config.ts`](examples/mintel-line-agent/line-sales.config.ts) sets every value, including ready-made info cards and quick replies in Thai and English, and the `!` showcase. Every setting is described in [`packages/eve`](packages/eve#settings).
 
-Needs eve 1.4 or later and Node.js 24.
+Needs eve 1.11 or later (below 2.0) and Node.js 24.
 
 ## Deploy the example bot
 
