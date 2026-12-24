@@ -11,7 +11,9 @@ updates:
     open-pull-requests-limit: 5
     groups:
       # Minor and patch bumps arrive as one pull request; a major gets its own.
-      dependencies: { patterns: ['*'], update-types: [minor, patch] }
+      # eve on its own: raising it raises the minimum eve users need, so a maintainer decides.
+      eve: { patterns: ['eve'], update-types: [minor, patch] }
+      dependencies: { patterns: ['*'], exclude-patterns: ['eve'], update-types: [minor, patch] }
     ignore:
       # The project runs on Node 24 (engines and CI), so its types stay on 24.x.
       - dependency-name: '@types/node'
